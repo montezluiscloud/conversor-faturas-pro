@@ -1795,7 +1795,8 @@ function processarResultadosLoteReal(resultados){
 
     res.linhas.forEach(function(l){
       var prodCell = '<div class="autocomplete-container"><input class="prod" autocomplete="off" data-fornecedor="'+escAttr(res.fornecedor||'')+'" data-original="'+escAttr(l.original||l.designacao)+'" value="'+escAttr(l.designacao)+'" oninput="marcarEditado(this);filterAutocomplete(this);"><div class="autocomplete-items"></div></div>';
-      if (l.original && normJS(l.original)!==normJS(l.designacao)) prodCell += '<div class="original-hint">Original: '+escHtml(l.original)+'</div>';
+      var origTxt = String(l.original || l.designacao || '').trim();
+      if (origTxt) prodCell += '<div class="original-hint">📄 Fatura: '+escHtml(origTxt)+'</div>';
       if (l.outroFornecedor) prodCell += '<div class="outro-forn-box">🔀 DO FORNECEDOR: '+escHtml(l.outroFornecedor)+'</div>';
       if (l.regraAplicada) prodCell += '<div style="font-size:11px;color:#4338ca;background:#eef2ff;padding:4px 8px;border-radius:6px;margin-top:4px">📏 Regra (Sheets, col. C): '+escHtml(l.regraTexto||l.regraAplicada)+' — Qtd já convertida</div>';
       if (l.descEuroOriginal) prodCell += '<div style="font-size:11px;color:#1e40af;background:#dbeafe;padding:4px 8px;border-radius:6px;margin-top:4px">💶 Desconto em € ('+escHtml(l.descEuroOriginal)+') convertido automaticamente para '+escHtml(l.desconto)+'%</div>';
