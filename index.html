@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v47.5</title>
+<title>Conversor de Faturas Pro v48.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -183,7 +183,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v47.5 Pro</h1>
+  <h1>Conversor de Faturas v48.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
@@ -1745,7 +1745,77 @@ function processarResultadosLote(resultados){
     showAlert('Erro a desenhar resultados: '+e.message);
   }
 }
+function _chaveFaturaUI(fRaw){
+  var s = String(fRaw || '').trim();
+  var fn = normJS(s);
+  if (!fn || fn === 'FATURA') return '';
+  var ehNC = /^\s*N\.?\s*C\.?[\s\/\-]/i.test(s) ? 'NC|' : 'FT|';
+  var core = fn.replace(/^(FATURA|FT|FA|FS|FR|VD|FAT|DOC|NC|F)+/, '');
+  if (core.length < 3) core = fn;
+  return ehNC + core;
+}
+
+function _unirPaginasMesmaFaturaUI(resultados){
+  if (!Array.isArray(resultados) || resultados.length <= 1) return resultados || [];
+  var saida = [], mapa = {};
+  for (var i = 0; i < resultados.length; i++){
+    var r = resultados[i];
+    if (!r || !r.ok) { saida.push(r); continue; }
+    var ch = _chaveFaturaUI(r.fatura);
+    var nForn = normJS(r.fornecedor || '');
+    var alvo = null;
+
+    // 1. Mesmo nº de fatura (ex: "FT 2026/123" e "2026/123") + mesmo fornecedor (ou fornecedor em falta numa das páginas)
+    if (ch && mapa[ch] !== undefined){
+      var cand = saida[mapa[ch]];
+      var cForn = normJS(cand.fornecedor || '');
+      if (!cForn || !nForn || cForn === nForn || cForn.indexOf(nForn) >= 0 || nForn.indexOf(cForn) >= 0){
+        alvo = cand;
+      }
+    }
+
+    // 2. Página de continuação logo a seguir (sem nº de fatura na pág. 2, mas mesmo fornecedor e mesma data!)
+    if (!alvo && !ch && saida.length > 0){
+      var prev = saida[saida.length - 1];
+      if (prev && prev.ok){
+        var pForn = normJS(prev.fornecedor || '');
+        var mesmaData = !r.dataFatura || !prev.dataFatura || normJS(r.dataFatura) === normJS(prev.dataFatura);
+        if (nForn && pForn && (pForn === nForn || pForn.indexOf(nForn) >= 0 || nForn.indexOf(pForn) >= 0) && mesmaData){
+          alvo = prev;
+        }
+      }
+    }
+
+    if (alvo){
+      if (!alvo.fornecedor && r.fornecedor) { alvo.fornecedor = r.fornecedor; alvo.fornecedorReconhecido = r.fornecedorReconhecido; }
+      if (!alvo.dataFatura && r.dataFatura) alvo.dataFatura = r.dataFatura;
+      if (r.fatura && String(r.fatura).length > String(alvo.fatura || '').length && normJS(r.fatura) !== 'FATURA') alvo.fatura = r.fatura;
+      alvo.linhas = (alvo.linhas || []).concat(r.linhas || []);
+      alvo._imagens = (alvo._imagens || []).concat(r._imagens || []);
+      alvo._paginasUnidas = (alvo._paginasUnidas || 1) + (r._paginasUnidas || 1);
+      // Atualiza total final e soma das linhas combinadas (normalmente o total final está na última página!)
+      if (r.validacao){
+        if (!alvo.validacao) alvo.validacao = { ok: true, problemas: [], somaLinhas: 0, totalFatura: null };
+        alvo.validacao.somaLinhas = Math.round(((alvo.validacao.somaLinhas || 0) + (r.validacao.somaLinhas || 0)) * 100) / 100;
+        if (r.validacao.totalFatura != null && r.validacao.totalFatura > 0) alvo.validacao.totalFatura = r.validacao.totalFatura;
+        if (alvo.validacao.totalFatura != null){
+          alvo.validacao.divergencia = Math.round(Math.abs(alvo.validacao.somaLinhas - alvo.validacao.totalFatura) * 100) / 100;
+        }
+      }
+      if (Array.isArray(r.regrasCabecalho) && r.regrasCabecalho.length){
+        alvo.regrasCabecalho = [...new Set((alvo.regrasCabecalho || []).concat(r.regrasCabecalho))];
+      }
+    } else {
+      if (ch) mapa[ch] = saida.length;
+      r._paginasUnidas = r._paginasUnidas || ((r._imagens && r._imagens.length > 1) ? r._imagens.length : 1);
+      saida.push(r);
+    }
+  }
+  return saida;
+}
+
 function processarResultadosLoteReal(resultados){
+  resultados = _unirPaginasMesmaFaturaUI(resultados);
   google.script.run.withSuccessHandler(function(v){if(v&&v.ok)_versaoDadosAtual=v.versao;}).getVersaoDados();
   loteAtual=[]; filtroAtual='todas'; _ultimoProblemaIdx=-1;
   var fornecedores = [...new Set(resultados.filter(r=>r&&r.ok&&r.fornecedor).map(r=>r.fornecedor))];
@@ -1840,9 +1910,10 @@ function processarResultadosLoteReal(resultados){
     }
 
     var btnVerImg = (res._imagens && res._imagens.length) ? ' <button type="button" class="btn-mini" onclick="abrirSplitViewer('+idx+')" title="Abrir fatura original lado a lado enquanto editas">👁 Lado a Lado'+(res._imagens.length>1?' ('+res._imagens.length+' pág.)':'')+'</button>' : '';
+    var badgeUnidas = (res._paginasUnidas && res._paginasUnidas > 1) ? ' <span class="badge ok" style="background:#d1fae5;color:#065f46">📑 '+res._paginasUnidas+' páginas unidas num único ficheiro</span>' : '';
     var btnJuntar = idx > 0 ? ' <button type="button" class="btn-mini" onclick="juntarFaturaAcima(this,'+idx+')" title="Se esta imagem é a página 2 da fatura acima, clica para saírem no mesmo TXT">🔗 Juntar à fatura acima</button>' : '';
 
-    html += '<div class="card-lote'+(temP?' tem-problemas':'')+'" data-status="'+(temP?'problemas':'ok')+'" data-idx="'+idx+'" data-fornecedor="'+escAttr(res.fornecedor||'')+'" data-total-fatura="'+(v.totalFatura!=null?v.totalFatura:'')+'"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="checkbox" class="check-fatura" checked data-idx="'+idx+'" onchange="atualizarPreviewsTxt()"><input class="fatura-num-input" value="'+escAttr(res.fatura)+'" oninput="alterarNumeroFaturaCard(this,'+idx+')" title="Podes editar o nº da fatura"> <span class="forn-label" style="color:var(--muted)">('+escHtml(res.fornecedor||'Fornecedor não detetado')+')</span>'+btnVerImg+btnJuntar+infoExtra+'</div><div style="display:flex;gap:6px;align-items:center"><span class="badge ok">'+cOk+' ok</span><span class="badge warn">'+cW+' aprox.</span><span class="badge err">'+cE+' falha(s)</span></div></div>'+totaisHtml+cardAvisosHtml+'<details'+(temP?' open':'')+'><summary>Ver/editar linhas ('+res.linhas.length+')</summary><table><thead><tr><th>Produto</th><th>Cód. Barras</th><th>Qtd</th><th>Desconto %</th><th>Preço Unit.</th><th>Código Interno</th><th>Estado</th></tr></thead><tbody>';
+    html += '<div class="card-lote'+(temP?' tem-problemas':'')+'" data-status="'+(temP?'problemas':'ok')+'" data-idx="'+idx+'" data-fornecedor="'+escAttr(res.fornecedor||'')+'" data-total-fatura="'+(v.totalFatura!=null?v.totalFatura:'')+'"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="checkbox" class="check-fatura" checked data-idx="'+idx+'" onchange="atualizarPreviewsTxt()"><input class="fatura-num-input" value="'+escAttr(res.fatura)+'" oninput="alterarNumeroFaturaCard(this,'+idx+')" title="Podes editar o nº da fatura"> <span class="forn-label" style="color:var(--muted)">('+escHtml(res.fornecedor||'Fornecedor não detetado')+')</span>'+badgeUnidas+btnVerImg+btnJuntar+infoExtra+'</div><div style="display:flex;gap:6px;align-items:center"><span class="badge ok">'+cOk+' ok</span><span class="badge warn">'+cW+' aprox.</span><span class="badge err">'+cE+' falha(s)</span></div></div>'+totaisHtml+cardAvisosHtml+'<details'+(temP?' open':'')+'><summary>Ver/editar linhas ('+res.linhas.length+')</summary><table><thead><tr><th>Produto</th><th>Cód. Barras</th><th>Qtd</th><th>Desconto %</th><th>Preço Unit.</th><th>Código Interno</th><th>Estado</th></tr></thead><tbody>';
 
     res.linhas.forEach(function(l){
       var prodCell = '<div class="autocomplete-container"><input class="prod" autocomplete="off" data-fornecedor="'+escAttr(res.fornecedor||'')+'" data-original="'+escAttr(l.original||l.designacao)+'" value="'+escAttr(l.designacao)+'" oninput="marcarEditado(this);filterAutocomplete(this);"><div class="autocomplete-items"></div></div>';
