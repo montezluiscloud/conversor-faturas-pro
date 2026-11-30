@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v48.0</title>
+<title>Conversor de Faturas Pro v48.1</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -183,7 +183,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v48.0 Pro</h1>
+  <h1>Conversor de Faturas v48.1 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
@@ -347,14 +347,20 @@ const GAS_WEBAPP_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyfDGv02
             if (onFailure) onFailure(err);
             return;
           }
+          var act = String(prop);
+          var timeoutMs = (act === 'processarFatura' || act === 'gerarZipLote' || act === 'atualizarDados') ? 110000 : 35000;
+          var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+          var timerId = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs) : null;
           fetch(url, {
             method: 'POST',
             mode: 'cors',
             redirect: 'follow',
+            signal: ctrl ? ctrl.signal : undefined,
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: String(prop), args: args, token: getApiToken() })
+            body: JSON.stringify({ action: act, args: args, token: getApiToken() })
           })
           .then(function(resp) {
+            if (timerId) clearTimeout(timerId);
             if (!resp.ok) throw new Error('HTTP ' + resp.status + ' ao contactar o Apps Script.');
             return resp.json();
           })
@@ -367,7 +373,11 @@ const GAS_WEBAPP_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyfDGv02
             }
           })
           .catch(function(err) {
-            if (onFailure) onFailure(err);
+            if (timerId) clearTimeout(timerId);
+            var msg = (err && err.name === 'AbortError')
+              ? 'Tempo limite esgotado (' + Math.round(timeoutMs/1000) + 's) ao contactar o servidor Google Apps Script. Tenta novamente.'
+              : ((err && err.message) ? err.message : String(err));
+            if (onFailure) onFailure(new Error(msg));
           });
         };
       }
