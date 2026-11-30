@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v45.0</title>
+<title>Conversor de Faturas Pro v46.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -182,7 +182,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v45.0 Pro</h1>
+  <h1>Conversor de Faturas v46.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
@@ -192,6 +192,14 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
   <button id="btn-sheet" class="btn-util" type="button" onclick="window.open('https://docs.google.com/spreadsheets/d/1lYV2GBew1sOneJxZUjp3vXi_4TNU6f_G3csbpejyjhs/edit','_blank')">📊 Abrir Sheet</button>
   <button id="btn-instalar-pwa" class="btn-util" type="button" style="display:none;background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;border-color:#1d4ed8" onclick="instalarAppWindows()">💻 Instalar App no Windows</button>
   <button id="btn-limpar" class="btn-util" type="button" onclick="limparTudo()">🧹 Limpar Tudo</button>
+</div>
+
+<div id="ia-health-banner" style="display:none;max-width:960px;margin:0 auto 14px;padding:12px 16px;border-radius:14px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-size:13px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 4px 12px rgba(245,158,11,.12)">
+  <div id="ia-health-text" style="font-weight:600"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="btn-mini-warn" style="padding:7px 12px;font-size:12px" onclick="abrirModalSaudeIAs()">📋 Ver como corrigir</button>
+    <button type="button" class="btn-secondary" style="padding:7px 12px;font-size:12px" onclick="verificarSaudeIAsUI(true)">🔄 Reverificar</button>
+  </div>
 </div>
 
 <div class="dropzone" id="dropzone">
@@ -2114,7 +2122,53 @@ window.onload = function(){
       carregarCatalogoCompletoBg(true);
     })
     .obterResumoInicial();
+
+  // 3. Monitor silencioso de saúde das IAs (só aparece alerta se alguma chave/token caducar ou falhar!)
+  setTimeout(function() { verificarSaudeIAsUI(false); }, 2500);
 };
+
+var _ultimoRelatorioSaudeIAs = null;
+function verificarSaudeIAsUI(forcar) {
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.ok) return;
+      _ultimoRelatorioSaudeIAs = r;
+      var banner = document.getElementById('ia-health-banner');
+      var txtEl  = document.getElementById('ia-health-text');
+      if (!banner || !txtEl) return;
+      var alertas = Array.isArray(r.alertas) ? r.alertas : [];
+      if (!alertas.length) {
+        banner.style.display = 'none';
+        if (forcar) showAlert('✓ Todas as ' + (r.totalAtivos || 5) + ' plataformas de IA estão saudáveis e a responder corretamente!\n(Verificado em ' + (r.verificadoEm || 'agora') + ')', 'Saúde das IAs');
+        return;
+      }
+      var temCritico = alertas.some(function(a) { return a.severidade === 'critico'; });
+      banner.style.background = temCritico ? '#fef2f2' : '#fffbeb';
+      banner.style.borderColor = temCritico ? '#ef4444' : '#f59e0b';
+      banner.style.color = temCritico ? '#991b1b' : '#92400e';
+      var nomes = alertas.map(function(a) { return a.ia + ' (' + a.motivo + ')'; }).join(' · ');
+      txtEl.textContent = (temCritico ? '🚨 Atenção — Chave/Token de IA precisa de renovação: ' : '⚠️ Aviso de IA: ') + nomes;
+      banner.style.display = 'flex';
+      if (forcar) abrirModalSaudeIAs();
+    })
+    .withFailureHandler(function() {})
+    .verificarSaudeIAs(!!forcar);
+}
+
+function abrirModalSaudeIAs() {
+  var r = _ultimoRelatorioSaudeIAs;
+  if (!r || !Array.isArray(r.alertas) || !r.alertas.length) return;
+  var linhas = ['Verificado em: ' + (r.verificadoEm || '') + ' (' + (r.saudaveis || 0) + '/' + (r.totalAtivos || 0) + ' IAs operacionais)\n'];
+  r.alertas.forEach(function(a, idx) {
+    linhas.push((idx + 1) + '. ' + a.ia);
+    linhas.push('   Estado: ' + a.motivo);
+    if (a.prop) linhas.push('   Propriedade no Apps Script: ' + a.prop);
+    if (a.link) linhas.push('   Link direto: ' + a.link);
+    linhas.push('   Como corrigir:\n   ' + String(a.comoCorrigir || '').replace(/\n/g, '\n   '));
+    linhas.push('');
+  });
+  showAlert(linhas.join('\n'), '🩺 Alerta de Saúde das IAs — Como Corrigir');
+}
 
 // drag&drop
 (function(){
