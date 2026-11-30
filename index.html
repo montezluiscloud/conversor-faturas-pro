@@ -1,7 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v40.0</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
+<title>Conversor de Faturas Pro v41.0</title>
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Faturas Pro">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{--primary:#0f172a;--accent:#3b82f6;--success:#10b981;--success-bg:#d1fae5;--warn:#f59e0b;--warn-bg:#fef3c7;--error:#ef4444;--error-bg:#fee2e2;--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0}
@@ -177,16 +182,15 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v40.0 Pro</h1>
+  <h1>Conversor de Faturas v41.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
 <div class="utility-bar">
   <button id="btn-atualizar" class="btn-util" type="button" onclick="atualizarProdutosERegras(true)">🔄 Atualizar Produtos</button>
-  <button id="btn-auditar" class="btn-util" type="button" onclick="executarAuditoriaSheet()">🩺 Auditar Sheet</button>
   <button id="btn-diag" class="btn-util" type="button" onclick="testarLigacao()">🔍 Testar ligação</button>
   <button id="btn-sheet" class="btn-util" type="button" onclick="window.open('https://docs.google.com/spreadsheets/d/1lYV2GBew1sOneJxZUjp3vXi_4TNU6f_G3csbpejyjhs/edit','_blank')">📊 Abrir Sheet</button>
-  <button id="btn-gas-cfg" class="btn-util" type="button" style="display:none;border-color:#93c5fd;color:#1d4ed8;background:#eff6ff" onclick="abrirModalGasUrl()">🔗 Ligar Apps Script</button>
+  <button id="btn-instalar-pwa" class="btn-util" type="button" style="display:none;background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;border-color:#1d4ed8" onclick="instalarAppWindows()">💻 Instalar App no Windows</button>
   <button id="btn-limpar" class="btn-util" type="button" onclick="limparTudo()">🧹 Limpar Tudo</button>
 </div>
 
@@ -378,19 +382,46 @@ function fecharModalGasUrl() {
 }
 function atualizarBadgeAmbiente() {
   var badge = document.getElementById('env-badge');
-  var btnCfg = document.getElementById('btn-gas-cfg');
   if (!badge) return;
+  var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   if (!window.__MODO_GITHUB_PAGES__) {
     badge.innerHTML = '🟢 A correr no <strong>Google Apps Script</strong>';
     return;
   }
-  if (btnCfg) btnCfg.style.display = 'inline-flex';
-  var url = window.getGasApiUrl ? window.getGasApiUrl() : '';
-  if (url) {
-    badge.innerHTML = '🌐 Modo <strong>GitHub Pages</strong> · 🟢 Ligado ao Apps Script';
+  if (isStandalone) {
+    badge.innerHTML = '🖥️ <strong>App Windows</strong> · 🟢 Ligado ao Google Sheets';
   } else {
-    badge.innerHTML = '🌐 Modo <strong>GitHub Pages</strong> · <span style="color:#dc2626;font-weight:700">⚠ Falta configurar o URL do Apps Script</span>';
+    badge.innerHTML = '🌐 <strong>GitHub Pages</strong> · 🟢 Ligado ao Google Sheets';
   }
+}
+
+// ============ PWA (INSTALAÇÃO COMO APP NO WINDOWS + SERVICE WORKER) ============
+var _deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  _deferredInstallPrompt = e;
+  var btn = document.getElementById('btn-instalar-pwa');
+  if (btn) btn.style.display = 'inline-flex';
+});
+window.addEventListener('appinstalled', function() {
+  _deferredInstallPrompt = null;
+  var btn = document.getElementById('btn-instalar-pwa');
+  if (btn) btn.style.display = 'none';
+  atualizarBadgeAmbiente();
+});
+function instalarAppWindows() {
+  if (!_deferredInstallPrompt) return;
+  _deferredInstallPrompt.prompt();
+  _deferredInstallPrompt.userChoice.then(function() {
+    _deferredInstallPrompt = null;
+    var btn = document.getElementById('btn-instalar-pwa');
+    if (btn) btn.style.display = 'none';
+  });
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.indexOf('googleusercontent.com') < 0) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js').catch(function() {});
+  });
 }
 function guardarETestarGasUrl() {
   var url = (document.getElementById('gas-url-input').value || '').trim();
@@ -2003,28 +2034,80 @@ function _atualizarSplitViewer(){
   }
 }
 
-// ============ INIT ============
-window.onload = function(){
-  google.script.run.withSuccessHandler(function(fs){
-    var sel = document.getElementById('fornecedor-select');
-    var lupaSel1 = document.getElementById('lupa-fornecedor');
-    var lupaSel2 = document.getElementById('lupa-modal-forn');
-    fs.sort().forEach(function(f){
-      [sel, lupaSel1, lupaSel2].forEach(function(sEl){
-        if (!sEl) return;
-        var o = document.createElement('option');
-        o.value = f; o.textContent = f;
-        sEl.appendChild(o);
-      });
+// ============ INIT ULTRA-RÁPIDO (CACHE LOCAL INSTANTÂNEO + SYNC 1 CHAMADA) ============
+function _popularSelectsFornecedores(fs) {
+  if (!Array.isArray(fs) || !fs.length) return;
+  var sel = document.getElementById('fornecedor-select');
+  var lupaSel1 = document.getElementById('lupa-fornecedor');
+  var lupaSel2 = document.getElementById('lupa-modal-forn');
+  [sel, lupaSel1, lupaSel2].forEach(function(sEl) {
+    if (!sEl) return;
+    while (sEl.options.length > 1) sEl.remove(1);
+  });
+  fs.slice().sort().forEach(function(f) {
+    [sel, lupaSel1, lupaSel2].forEach(function(sEl) {
+      if (!sEl) return;
+      var o = document.createElement('option');
+      o.value = f; o.textContent = f;
+      sEl.appendChild(o);
     });
-    var last = localStorage.getItem('lastFornecedor');
-    if (last && fs.indexOf(last)>=0) sel.value = last;
-    sel.addEventListener('change',function(){
-      if (sel.value) localStorage.setItem('lastFornecedor',sel.value);
+  });
+  var last = localStorage.getItem('lastFornecedor');
+  if (last && fs.indexOf(last) >= 0 && sel) sel.value = last;
+}
+
+window.onload = function(){
+  var sel = document.getElementById('fornecedor-select');
+  if (sel) {
+    sel.addEventListener('change', function() {
+      if (sel.value) localStorage.setItem('lastFornecedor', sel.value);
       else localStorage.removeItem('lastFornecedor');
     });
-  }).listarFornecedores();
-  carregarCatalogoCompletoBg(true);
+  }
+
+  // 1. Arranque instantâneo (0.03s) a partir da cache local se existir
+  try {
+    var cachedRaw = localStorage.getItem('CONVERSOR_CACHE_V41');
+    if (cachedRaw) {
+      var cached = JSON.parse(cachedRaw);
+      if (cached && Array.isArray(cached.fornecedores) && cached.fornecedores.length) {
+        _popularSelectsFornecedores(cached.fornecedores);
+      }
+      if (cached && Array.isArray(cached.produtos) && cached.produtos.length) {
+        _catalogoCompleto = cached.produtos;
+        if (typeof buildProdIndex === 'function') buildProdIndex();
+      }
+    }
+  } catch (e) {}
+
+  // 2. Sincronização em segundo plano numa única chamada API (com fallback automático se Code.gs for anterior a v41)
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.ok) {
+        if (res.versaoDados) _versaoDadosAtual = res.versaoDados;
+        if (Array.isArray(res.fornecedores)) _popularSelectsFornecedores(res.fornecedores);
+        if (Array.isArray(res.produtos)) {
+          _catalogoCompleto = res.produtos;
+          if (typeof buildProdIndex === 'function') buildProdIndex();
+        }
+        try {
+          localStorage.setItem('CONVERSOR_CACHE_V41', JSON.stringify({
+            ts: Date.now(),
+            versaoDados: _versaoDadosAtual,
+            fornecedores: res.fornecedores || [],
+            produtos: res.produtos || []
+          }));
+        } catch (e) {}
+      }
+    })
+    .withFailureHandler(function() {
+      // Fallback para versões anteriores do Code.gs
+      google.script.run.withSuccessHandler(function(fs) {
+        _popularSelectsFornecedores(fs || []);
+      }).listarFornecedores();
+      carregarCatalogoCompletoBg(true);
+    })
+    .obterResumoInicial();
 };
 
 // drag&drop
