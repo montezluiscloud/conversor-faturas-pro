@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v47.0</title>
+<title>Conversor de Faturas Pro v47.2</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -99,7 +99,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 .barcode-pill.empty{background:#f1f5f9;color:#94a3b8}
 .barcode-meta{font-size:9px;color:#94a3b8;margin-top:3px;text-transform:uppercase}
 .barcode-sheet{display:inline-block;padding:2px 6px;background:#ecfdf5;color:#047857;border-radius:4px;font-size:10px;font-family:monospace;margin-top:3px}
-.original-hint{font-size:10px;color:#94a3b8;font-style:italic;margin-top:3px}
+.original-hint{font-size:11.5px;color:#334155;background:#f1f5f9;border-left:3px solid #64748b;padding:3px 7px;border-radius:4px;margin-top:4px;font-weight:600}
 .suggestions-box{font-size:11px;color:var(--muted);margin-top:6px;padding:6px 8px;background:#fef3c7;border-radius:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sug-item{display:inline-flex;align-items:center;gap:3px;background:#fff;border:1px solid #fcd34d;border-radius:6px;padding:2px 6px}
 .candidato-btn{background:transparent;color:var(--accent);padding:2px 4px;font-size:11px;font-weight:600;border-radius:4px}
@@ -182,7 +182,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v47.0 Pro</h1>
+  <h1>Conversor de Faturas v47.2 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
@@ -1796,7 +1796,7 @@ function processarResultadosLoteReal(resultados){
     res.linhas.forEach(function(l){
       var prodCell = '<div class="autocomplete-container"><input class="prod" autocomplete="off" data-fornecedor="'+escAttr(res.fornecedor||'')+'" data-original="'+escAttr(l.original||l.designacao)+'" value="'+escAttr(l.designacao)+'" oninput="marcarEditado(this);filterAutocomplete(this);"><div class="autocomplete-items"></div></div>';
       var origTxt = String(l.original || l.designacao || '').trim();
-      if (origTxt) prodCell += '<div class="original-hint">📄 Fatura: '+escHtml(origTxt)+'</div>';
+      if (origTxt) prodCell += '<div class="original-hint">Original: '+escHtml(origTxt)+'</div>';
       if (l.outroFornecedor) prodCell += '<div class="outro-forn-box">🔀 DO FORNECEDOR: '+escHtml(l.outroFornecedor)+'</div>';
       if (l.regraAplicada) prodCell += '<div style="font-size:11px;color:#4338ca;background:#eef2ff;padding:4px 8px;border-radius:6px;margin-top:4px">📏 Regra (Sheets, col. C): '+escHtml(l.regraTexto||l.regraAplicada)+' — Qtd já convertida</div>';
       if (l.descEuroOriginal) prodCell += '<div style="font-size:11px;color:#1e40af;background:#dbeafe;padding:4px 8px;border-radius:6px;margin-top:4px">💶 Desconto em € ('+escHtml(l.descEuroOriginal)+') convertido automaticamente para '+escHtml(l.desconto)+'%</div>';
