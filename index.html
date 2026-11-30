@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v41.0</title>
+<title>Conversor de Faturas Pro v42.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -182,7 +182,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v41.0 Pro</h1>
+  <h1>Conversor de Faturas v42.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
@@ -1788,6 +1788,8 @@ function processarResultadosLoteReal(resultados){
       if (l.regraAplicada) prodCell += '<div style="font-size:11px;color:#4338ca;background:#eef2ff;padding:4px 8px;border-radius:6px;margin-top:4px">📏 Regra (Sheets, col. C): '+escHtml(l.regraTexto||l.regraAplicada)+' — Qtd já convertida</div>';
       if (l.descEuroOriginal) prodCell += '<div style="font-size:11px;color:#1e40af;background:#dbeafe;padding:4px 8px;border-radius:6px;margin-top:4px">💶 Desconto em € ('+escHtml(l.descEuroOriginal)+') convertido automaticamente para '+escHtml(l.desconto)+'%</div>';
       if (l._pontoVerdeIntegrado) prodCell += '<div class="pv-info-box">♻️ Ponto Verde integrado (Base: '+Number(l._precoBaseSIva||0).toFixed(4)+' € + PV s/ IVA: '+Number(l._pontoVerdeUnitSIva||0).toFixed(4)+' € · PV c/ IVA: '+Number(l._pontoVerdeUnitCIva||0).toFixed(4)+' €)</div>';
+      if (l.pesoCorrigidoAuto) prodCell += '<div style="font-size:11px;color:#065f46;background:#d1fae5;padding:4px 8px;border-radius:6px;margin-top:4px;font-weight:600">✓ Peso corrigido automaticamente de gramas para kg ('+escHtml(l.qtd)+')</div>';
+      if (l.alertaMath) prodCell += '<div class="peso-warn-box">🧮 '+escHtml(l.alertaMath)+'</div>';
       if (l.alertaPesoGramas) prodCell += '<div class="peso-warn-box">⚖️ Qtd ('+escHtml(l.qtd)+') parece estar em gramas! <button type="button" class="btn-mini-warn" onclick="corrigirPesoDiv1000(this)">÷ 1000 (kg)</button></div>';
       if (l.notaSheet) prodCell += '<div class="nota-sheet-box">⚠️ NOTA SHEET: '+escHtml(l.notaSheet)+'</div>';
       if (l.divergenciaIA){
