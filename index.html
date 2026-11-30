@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v47.4</title>
+<title>Conversor de Faturas Pro v47.5</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -183,7 +183,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v47.4 Pro</h1>
+  <h1>Conversor de Faturas v47.5 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
@@ -1014,10 +1014,52 @@ function _resolverCodigoManual(codInput){
   var candidatos = _prodIndex.filter(function(e){ return e.nc === nCod; });
   if (!candidatos.length) return;
   var chosen = candidatos.find(function(e){ return forn && e.nf === forn; }) || candidatos[0];
-  if (chosen && chosen.orig){
+  if (!chosen || !chosen.orig) return;
+
+  var nomeAtual = (prodInput.value || '').trim();
+  // Só preenche automaticamente o nome do produto se a caixa estiver VAZIA!
+  // Se já tem um nome de artigo diferente (ex.: novo artigo com código DR partilhado),
+  // MANTÉM o nome novo e deixa gravar na Sheet sem substituir!
+  if (!nomeAtual){
     prodInput.value = chosen.orig.designacao;
     updateCodeInRow(prodInput, chosen.orig.codigoInterno, true, chosen.orig.notaSheet||'', chosen.orig.fornecedor||'');
+    return;
   }
+  if (normJS(nomeAtual) === normJS(chosen.orig.designacao)){
+    updateCodeInRow(prodInput, chosen.orig.codigoInterno, true, chosen.orig.notaSheet||'', chosen.orig.fornecedor||'');
+    return;
+  }
+
+  // Nome diferente com código partilhado: mostra dica opcional sem sobrescrever e garante botão "➕ Guardar na Sheet" visível!
+  var tdProd = prodInput.closest('td');
+  if (tdProd){
+    var oldHint = tdProd.querySelector('.cod-shared-hint');
+    if (oldHint) oldHint.remove();
+    var div = document.createElement('div');
+    div.className = 'cod-shared-hint';
+    div.style.cssText = 'font-size:11px;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;padding:4px 7px;border-radius:6px;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap';
+    div.innerHTML = '<span>ℹ️ Código também usado em: <b>'+escHtml(chosen.orig.designacao)+'</b></span>' +
+      '<button type="button" class="btn-mini" onclick="aplicarNomeDoCodigoPartilhado(this,\''+escAttr(chosen.orig.designacao)+'\',\''+escAttr(chosen.orig.codigoInterno)+'\',\''+escAttr(chosen.orig.notaSheet||'')+'\',\''+escAttr(chosen.orig.fornecedor||'')+'\')">Usar esse nome</button>';
+    tdProd.appendChild(div);
+  }
+  var estCell = tr.querySelector('.estado-cell');
+  if (estCell && !estCell.querySelector('.btn-guardar-sheet')){
+    var btnSave = document.createElement('button');
+    btnSave.type = 'button';
+    btnSave.className = 'btn-mini-green btn-guardar-sheet';
+    btnSave.style.marginTop = '4px';
+    btnSave.textContent = '➕ Guardar na Sheet';
+    btnSave.setAttribute('onclick', 'guardarNovoNaSheet(this)');
+    estCell.appendChild(document.createElement('br'));
+    estCell.appendChild(btnSave);
+  }
+}
+function aplicarNomeDoCodigoPartilhado(btn, nome, cod, nota, forn){
+  var tr = btn.closest('tr'); if (!tr) return;
+  var prodInput = tr.querySelector('.prod'); if (!prodInput) return;
+  prodInput.value = nome;
+  var h = btn.closest('.cod-shared-hint'); if (h) h.remove();
+  updateCodeInRow(prodInput, cod, true, nota, forn);
 }
 function onCodigoInput(codInput, imediato){
   marcarEditado(codInput);
