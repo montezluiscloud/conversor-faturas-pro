@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v50.0</title>
+<title>Conversor de Faturas Pro v48.1</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -8,7 +8,6 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
 <style>
 :root{--primary:#0f172a;--accent:#3b82f6;--success:#10b981;--success-bg:#d1fae5;--warn:#f59e0b;--warn-bg:#fef3c7;--error:#ef4444;--error-bg:#fee2e2;--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0}
 *{box-sizing:border-box}
@@ -1415,116 +1414,12 @@ async function extrairTextoPaginaPDF(page){
   } catch(e){ return ''; }
 }
 
-// ============ QR CODE AT (PORTUGAL) + AUTO-TRIM DE MARGENS (v50.0) ============
-function parsearQrCodeAT(raw){
-  var s = String(raw || '').trim();
-  if (!s || s.indexOf('A:') < 0 || s.indexOf('*') < 0) return null;
-  var map = {};
-  s.split('*').forEach(function(p){
-    var idx = p.indexOf(':');
-    if (idx > 0) map[p.slice(0, idx).trim().toUpperCase()] = p.slice(idx + 1).trim();
-  });
-  var nif = String(map.A || '').replace(/\D/g, '');
-  if (nif.length !== 9) return null;
-  var dataRaw = String(map.F || '').replace(/\D/g, '');
-  var dataFmt = dataRaw.length === 8 ? (dataRaw.slice(6,8)+'/'+dataRaw.slice(4,6)+'/'+dataRaw.slice(0,4)) : '';
-  var totIva = parseFloat(String(map.N || '').replace(',', '.'));
-  var totComIva = parseFloat(String(map.O || '').replace(',', '.'));
-  var totSemIva = (isFinite(totComIva) && isFinite(totIva) && totComIva >= totIva)
-    ? Math.round((totComIva - totIva) * 100) / 100 : 0;
-  return {
-    nif: nif,
-    tipo: String(map.D || '').toUpperCase(),
-    data: dataFmt,
-    fatura: String(map.G || '').trim(),
-    totalIva: isFinite(totIva) ? totIva : 0,
-    totalComIva: isFinite(totComIva) ? totComIva : 0,
-    totalSemIva: totSemIva
-  };
-}
-
-async function detetarQrAtNoCanvas(cv){
-  try {
-    // 1. BarcodeDetector nativo do Chrome/Edge (ultra-rápido!)
-    if ('BarcodeDetector' in window){
-      try {
-        var det = new BarcodeDetector({ formats: ['qr_code'] });
-        var codes = await det.detect(cv);
-        for (var i=0; i<codes.length; i++){
-          var parsed = parsearQrCodeAT(codes[i].rawValue);
-          if (parsed) return parsed;
-        }
-      } catch(eBd){}
-    }
-    // 2. Fallback jsQR (testa página inteira + 4 zonas onde as faturas PT imprimem o QR AT)
-    if (typeof jsQR === 'function'){
-      var ctx = cv.getContext('2d', { willReadFrequently: true });
-      var w = cv.width, h = cv.height;
-      var zonas = [
-        [0, 0, w, h],
-        [0, Math.floor(h*0.55), Math.floor(w*0.55), h - Math.floor(h*0.55)],
-        [Math.floor(w*0.45), Math.floor(h*0.55), w - Math.floor(w*0.45), h - Math.floor(h*0.55)],
-        [Math.floor(w*0.45), 0, w - Math.floor(w*0.45), Math.floor(h*0.45)],
-        [0, 0, Math.floor(w*0.55), Math.floor(h*0.45)]
-      ];
-      for (var z=0; z<zonas.length; z++){
-        var zr = zonas[z];
-        if (zr[2] < 60 || zr[3] < 60) continue;
-        var imgData = ctx.getImageData(zr[0], zr[1], zr[2], zr[3]);
-        var res = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
-        if (res && res.data){
-          var pQr = parsearQrCodeAT(res.data);
-          if (pQr) return pQr;
-        }
-      }
-    }
-  } catch(e){}
-  return null;
-}
-
-function recortarMargensCanvas(cv){
-  try {
-    var w = cv.width, h = cv.height;
-    if (w < 300 || h < 300) return cv;
-    var ctx = cv.getContext('2d', { willReadFrequently: true });
-    var data = ctx.getImageData(0, 0, w, h).data;
-    var step = 4, minX = w, minY = h, maxX = 0, maxY = 0;
-    for (var y = 6; y < h - 6; y += step){
-      for (var x = 6; x < w - 6; x += step){
-        var idx = (y * w + x) * 4;
-        var lum = data[idx]; // já está em grayscale
-        if (lum < 238 && lum > 22){
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-    if (maxX <= minX || maxY <= minY) return cv;
-    var pad = 18;
-    minX = Math.max(0, minX - pad);
-    minY = Math.max(0, minY - pad);
-    maxX = Math.min(w, maxX + pad);
-    maxY = Math.min(h, maxY + pad);
-    var nw = maxX - minX, nh = maxY - minY;
-    // Só recorta se ganhar pelo menos 7% de área útil e mantiver >45% do documento
-    if (nw > w * 0.45 && nh > h * 0.45 && (nw * nh) < (w * h * 0.93)){
-      var out = document.createElement('canvas');
-      out.width = nw; out.height = nh;
-      out.getContext('2d').drawImage(cv, minX, minY, nw, nh, 0, 0, nw, nh);
-      return out;
-    }
-  } catch(e){}
-  return cv;
-}
-
 async function pdfParaImagensETexto(file, maxW){
   var buf = await file.arrayBuffer();
   var pdf = await pdfjsLib.getDocument({data:buf}).promise;
   var numPages = pdf.numPages;
-  var blobs = new Array(numPages), textos = new Array(numPages), qrs = new Array(numPages);
-  var jpegQual = numPages > 4 ? 0.72 : 0.75;
+  var blobs = new Array(numPages), textos = new Array(numPages);
+  var jpegQual = numPages > 4 ? 0.72 : 0.74;
   for (var i=1; i<=numPages; i+=2){
     var batch = [];
     for (var j=i; j<Math.min(i+2, numPages+1); j++){
@@ -1536,44 +1431,35 @@ async function pdfParaImagensETexto(file, maxW){
         var vp = page.getViewport({scale:scale});
         var cv = document.createElement('canvas');
         cv.width = vp.width; cv.height = vp.height;
-        var ctx = cv.getContext('2d', { willReadFrequently: true });
+        var ctx = cv.getContext('2d');
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, cv.width, cv.height);
         if ('filter' in ctx) ctx.filter = 'grayscale(1) contrast(1.22)';
         await page.render({canvasContext:ctx,viewport:vp}).promise;
-        qrs[pn-1] = await detetarQrAtNoCanvas(cv);
-        var cvFinal = recortarMargensCanvas(cv);
-        blobs[pn-1] = await new Promise(r=>cvFinal.toBlob(r,'image/jpeg',jpegQual));
-        if (cvFinal !== cv){ cvFinal.width = 0; cvFinal.height = 0; }
+        blobs[pn-1] = await new Promise(r=>cv.toBlob(r,'image/jpeg',jpegQual));
         cv.width = 0; cv.height = 0;
       })(j));
     }
     await Promise.all(batch);
   }
-  return {blobs: blobs.filter(Boolean), textos: textos, qrs: qrs};
+  return {blobs: blobs.filter(Boolean), textos: textos};
 }
 
 async function redimensionarImagem(file,maxW){
   return new Promise(function(res,rej){
     var img = new Image();
     var objUrl = URL.createObjectURL(file);
-    img.onload = async function(){
+    img.onload = function(){
       var sc = Math.min(1, (maxW||1250)/img.width);
       var cv = document.createElement('canvas');
       cv.width = img.width*sc; cv.height = img.height*sc;
-      var ctx = cv.getContext('2d', { willReadFrequently: true });
+      var ctx = cv.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, cv.width, cv.height);
       if ('filter' in ctx) ctx.filter = 'grayscale(1) contrast(1.22)';
       ctx.drawImage(img,0,0,cv.width,cv.height);
       URL.revokeObjectURL(objUrl);
-      var qrAt = await detetarQrAtNoCanvas(cv);
-      var cvFinal = recortarMargensCanvas(cv);
-      cvFinal.toBlob(function(b){
-        if (cvFinal !== cv){ cvFinal.width=0; cvFinal.height=0; }
-        cv.width=0; cv.height=0;
-        res({blob:b, qrAt:qrAt});
-      },'image/jpeg',0.75);
+      cv.toBlob(function(b){ cv.width=0; cv.height=0; res(b); },'image/jpeg',0.74);
     };
     img.onerror = function(e){ URL.revokeObjectURL(objUrl); rej(e); };
     img.src = objUrl;
@@ -1588,15 +1474,13 @@ async function blobParaBase64(blob){
 
 async function converterFicheiro(file){
   try {
-    var blobs = [], textos = [], qrs = [];
+    var blobs = [], textos = [];
     if (file.type==='application/pdf' || file.name.toLowerCase().endsWith('.pdf')){
       var r = await pdfParaImagensETexto(file, 1250);
-      blobs = r.blobs; textos = r.textos; qrs = r.qrs || [];
+      blobs = r.blobs; textos = r.textos;
     } else if (file.type.startsWith('image/')){
-      var rImg = await redimensionarImagem(file, 1250);
-      blobs = rImg && rImg.blob ? [rImg.blob] : [];
+      blobs = [await redimensionarImagem(file, 1250)];
       textos = [''];
-      qrs = [rImg ? rImg.qrAt : null];
     } else return null;
     if (!blobs.length) return null;
     var b64=[], mime=[];
@@ -1605,7 +1489,7 @@ async function converterFicheiro(file){
       if (x){ b64.push(x); mime.push('image/jpeg'); }
     }
     if (!b64.length) return null;
-    return {nome:file.name, base64Array:b64, mimeArray:mime, textosArray:textos, qrAt:qrs[0]||null, qrAtArray:qrs};
+    return {nome:file.name, base64Array:b64, mimeArray:mime, textosArray:textos};
   } catch(e){ console.error(e); return null; }
 }
 
@@ -1623,8 +1507,7 @@ function expandirPaginasSeNecessario(lista){
           nome: item.nome + ' (pág. ' + (p+1) + '/' + total + ')',
           base64Array: [item.base64Array[p]],
           mimeArray: [(item.mimeArray && item.mimeArray[p]) || 'image/jpeg'],
-          textosArray: [(item.textosArray && item.textosArray[p]) || ''],
-          qrAt: (item.qrAtArray && item.qrAtArray[p]) || null
+          textosArray: [(item.textosArray && item.textosArray[p]) || '']
         });
       }
     }
@@ -1723,22 +1606,9 @@ async function processarEmParalelo(fats,forn,ai){
             concluidas++;
           }
         } catch(e){
-          // Se o lote inteiro falhou por rede/timeout, divide automaticamente e tenta 1 a 1!
           for (var be=0; be<task.itens.length; be++){
-            if (canceladoPeloUtilizador) break;
             var itE = task.itens[be];
-            setLoadingStatus(
-              'A recuperar faturas (' + concluidas + '/' + fats.length + ' concluídas)',
-              '🔄 Lote falhou — a ler individualmente: ' + itE.fat.nome
-            );
-            try {
-              res[itE.idx] = await new Promise((resolve,reject)=>{
-                google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).processarFatura(itE.fat, forn, ai);
-              });
-              anexarImagens(res[itE.idx], itE.fat);
-            } catch(eSolo){
-              res[itE.idx] = {ok:false, erro:(eSolo && eSolo.message) || e.message, fatura:itE.fat.nome};
-            }
+            res[itE.idx] = {ok:false, erro:e.message, fatura:itE.fat.nome};
             concluidas++;
           }
         }
@@ -1767,38 +1637,6 @@ async function processarEmParalelo(fats,forn,ai){
   var nWorkers = Math.min(CONCORRENCIA, tarefas.length);
   for (var w=0; w<nWorkers; w++) workers.push(worker(w));
   await Promise.all(workers);
-
-  // Auto-recuperação inteligente: se alguma página falhou, faz 1 ronda automática individual após breve pausa
-  if (!canceladoPeloUtilizador){
-    var falhadasIdx = [];
-    for (var fi=0; fi<fats.length; fi++){
-      if (!res[fi] || !res[fi].ok) falhadasIdx.push(fi);
-    }
-    if (falhadasIdx.length > 0 && falhadasIdx.length <= 15){
-      setLoadingStatus(
-        '🔄 Auto-recuperação ativa (' + falhadasIdx.length + ' página' + (falhadasIdx.length>1?'s':'') + ')',
-        'A tentar novamente com rotação inteligente de IAs…'
-      );
-      await new Promise(r => setTimeout(r, 2000));
-      for (var ri=0; ri<falhadasIdx.length; ri++){
-        if (canceladoPeloUtilizador) break;
-        var fIdx = falhadasIdx[ri];
-        setLoadingStatus(
-          '🔄 Auto-recuperação (' + (ri+1) + '/' + falhadasIdx.length + ')',
-          'A reler: ' + fats[fIdx].nome
-        );
-        try {
-          var retryRes = await new Promise((resolve,reject)=>{
-            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).processarFatura(fats[fIdx], forn, ai);
-          });
-          if (retryRes && retryRes.ok){
-            anexarImagens(retryRes, fats[fIdx]);
-            res[fIdx] = retryRes;
-          }
-        } catch(eRetry){}
-      }
-    }
-  }
 
   if (canceladoPeloUtilizador) return;
   window._resultadosParciais = null;
@@ -2017,7 +1855,6 @@ function processarResultadosLoteReal(resultados){
     var ehExcel = (res.modoExportacao === 'excel') || isFornecedorExcelJS(res.fornecedor||'');
     var infoExtra = ehExcel ? ' <span class="badge ok">📊 EXCEL · DESPESAS INTERNAS</span>' : '';
     if (res.ehNotaCredito) infoExtra += ' <span class="badge nc">🔄 NOTA DE CRÉDITO</span>';
-    if (res.qrAt && res.qrAt.nif) infoExtra += ' <span class="badge ok" title="Dados oficiais lidos do QR Code AT (NIF '+escHtml(res.qrAt.nif)+')">✓ QR AT</span>';
     if (res._tempos){
       infoExtra += ' <span class="badge info">⏱ '+(res._tempos.totalMs/1000).toFixed(1)+'s (IA: '+(res._tempos.iaMs/1000).toFixed(1)+'s · Sheet: '+(res._tempos.matchMs/1000).toFixed(1)+'s)</span>';
     }

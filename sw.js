@@ -1,4 +1,4 @@
-const CACHE_NAME = 'conversor-faturas-pro-v500';
+const CACHE_NAME = 'conversor-faturas-pro-v481';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,8 +6,7 @@ const APP_SHELL = [
   './icon-192.png',
   './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
 ];
 
 self.addEventListener('install', (event) => {
