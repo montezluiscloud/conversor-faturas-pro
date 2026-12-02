@@ -1606,9 +1606,22 @@ async function processarEmParalelo(fats,forn,ai){
             concluidas++;
           }
         } catch(e){
+          // Se o lote inteiro falhou por rede/timeout, divide automaticamente e tenta 1 a 1!
           for (var be=0; be<task.itens.length; be++){
+            if (canceladoPeloUtilizador) break;
             var itE = task.itens[be];
-            res[itE.idx] = {ok:false, erro:e.message, fatura:itE.fat.nome};
+            setLoadingStatus(
+              'A recuperar faturas (' + concluidas + '/' + fats.length + ' concluídas)',
+              '🔄 Lote falhou — a ler individualmente: ' + itE.fat.nome
+            );
+            try {
+              res[itE.idx] = await new Promise((resolve,reject)=>{
+                google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).processarFatura(itE.fat, forn, ai);
+              });
+              anexarImagens(res[itE.idx], itE.fat);
+            } catch(eSolo){
+              res[itE.idx] = {ok:false, erro:(eSolo && eSolo.message) || e.message, fatura:itE.fat.nome};
+            }
             concluidas++;
           }
         }
@@ -1637,6 +1650,38 @@ async function processarEmParalelo(fats,forn,ai){
   var nWorkers = Math.min(CONCORRENCIA, tarefas.length);
   for (var w=0; w<nWorkers; w++) workers.push(worker(w));
   await Promise.all(workers);
+
+  // Auto-recuperação inteligente: se alguma página falhou, faz 1 ronda automática individual após breve pausa
+  if (!canceladoPeloUtilizador){
+    var falhadasIdx = [];
+    for (var fi=0; fi<fats.length; fi++){
+      if (!res[fi] || !res[fi].ok) falhadasIdx.push(fi);
+    }
+    if (falhadasIdx.length > 0 && falhadasIdx.length <= 15){
+      setLoadingStatus(
+        '🔄 Auto-recuperação ativa (' + falhadasIdx.length + ' página' + (falhadasIdx.length>1?'s':'') + ')',
+        'A tentar novamente com rotação inteligente de IAs…'
+      );
+      await new Promise(r => setTimeout(r, 2000));
+      for (var ri=0; ri<falhadasIdx.length; ri++){
+        if (canceladoPeloUtilizador) break;
+        var fIdx = falhadasIdx[ri];
+        setLoadingStatus(
+          '🔄 Auto-recuperação (' + (ri+1) + '/' + falhadasIdx.length + ')',
+          'A reler: ' + fats[fIdx].nome
+        );
+        try {
+          var retryRes = await new Promise((resolve,reject)=>{
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).processarFatura(fats[fIdx], forn, ai);
+          });
+          if (retryRes && retryRes.ok){
+            anexarImagens(retryRes, fats[fIdx]);
+            res[fIdx] = retryRes;
+          }
+        } catch(eRetry){}
+      }
+    }
+  }
 
   if (canceladoPeloUtilizador) return;
   window._resultadosParciais = null;
