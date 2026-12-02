@@ -349,7 +349,7 @@ const GAS_WEBAPP_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyfDGv02
             return;
           }
           var act = String(prop);
-          var timeoutMs = (act === 'processarFatura' || act === 'gerarZipLote' || act === 'atualizarDados') ? 110000 : ((act === 'diagnosticar' || act === 'verificarSaudeIAs') ? 65000 : 35000);
+          var timeoutMs = (act === 'processarFatura' || act === 'gerarZipLote' || act === 'atualizarDados') ? 110000 : 35000;
           var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
           var timerId = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs) : null;
           fetch(url, {
