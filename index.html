@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v52.0</title>
+<title>Conversor de Faturas Pro v53.2</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -216,7 +216,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v52.0 Pro</h1>
+  <h1>Conversor de Faturas v53.2 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
@@ -241,10 +241,11 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
   <h2>Arrasta as faturas para aqui</h2>
   <select id="fornecedor-select" class="form-select"><option value="">(Detetar fornecedor automaticamente)</option></select>
   <select id="ai-select" class="form-select" style="background:#f0fdf4">
-    <option value="auto">🤖 Automático (Gemini + GitHub GPT-4.1 + Cloudflare + OpenRouter + Groq)</option>
+    <option value="auto">🤖 Automático (Gemini + GitHub GPT-4.1 + OpenRouter + SambaNova + Cloudflare + Groq)</option>
     <option value="gemini">🧠 Só Gemini</option>
     <option value="github">🐙 Forçar GitHub Models (GPT-4.1-mini / GPT-4o Grátis)</option>
     <option value="openrouter">🌐 Forçar OpenRouter (Visão Grátis)</option>
+    <option value="sambanova">🦙 Forçar SambaNova (Llama-4 Vision Grátis)</option>
     <option value="groq">⚡ Forçar Groq</option>
     <option value="cloudflare">☁ Forçar Cloudflare Workers AI</option>
   </select>
@@ -757,7 +758,7 @@ function testarLigacao(){
       showAlert(
         'Ligação OK.\nVersão: '+(r.versao||'?')+
         '\nFornecedores: '+(r.fornecedores||'?')+' | Catálogo Rápido (_CATALOGO): '+(r.catalogoRapido?'✓ Ativo':'Inativo (clica Atualizar Produtos)')+
-        '\nChaves Gemini: '+((r.chaves&&r.chaves.gemini)||0)+' | GitHub Models: '+((r.chaves&&r.chaves.github)||0)+' | Groq: '+((r.chaves&&r.chaves.groq)||0)+' | Cloudflare: '+((r.chaves&&r.chaves.cloudflare)||0)+' | OpenRouter: '+((r.chaves&&r.chaves.openrouter)||0)+
+        '\nChaves Gemini: '+((r.chaves&&r.chaves.gemini)||0)+' | GitHub Models: '+((r.chaves&&r.chaves.github)||0)+' | Groq: '+((r.chaves&&r.chaves.groq)||0)+' | Cloudflare: '+((r.chaves&&r.chaves.cloudflare)||0)+' | OpenRouter: '+((r.chaves&&r.chaves.openrouter)||0)+' | SambaNova: '+((r.chaves&&r.chaves.sambanova)||0)+' | OCR.space: '+((r.chaves&&r.chaves.ocrspace)||0)+
         '\nProdutos 1ª aba: '+(r.produtosPrimeiraAba||'?')+
         '\n\nGemini ao vivo:\n'+(r.modelos&&r.modelos.gemini||'?')+
         '\n\nModelos Gemini disponíveis:\n'+(r.modelos&&r.modelos.geminiFallback||'?')+
@@ -765,6 +766,7 @@ function testarLigacao(){
         '\nGroq: '+(r.modelos&&r.modelos.groq||'?')+
         '\nCloudflare: '+(r.modelos&&r.modelos.cloudflare||'?')+
         '\nOpenRouter: '+(r.modelos&&r.modelos.openrouter||'(não configurado)')+
+        '\nSambaNova: '+(r.modelos&&r.modelos.sambanova||'(não configurado)')+
         '\n\nMulti-pass: '+(flags.multipass?'ON':'OFF')+
         '\nRe-extração seletiva: '+(flags.reextracao?'ON':'OFF')+
         '\nDupla validação: '+(flags.duplaValidacao?'ON':'OFF'),
