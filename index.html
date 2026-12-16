@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v53.5</title>
+<title>Conversor de Faturas Pro v54.2</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -216,7 +216,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v53.5 Pro</h1>
+  <h1>Conversor de Faturas v54.2 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
@@ -1500,7 +1500,9 @@ async function extrairTextoPaginaPDF(page){
   } catch(e){ return ''; }
 }
 
-// ============ QR CODE AT (PORTUGAL) + AUTO-TRIM DE MARGENS (v50.0) ============
+// ============ QR CODE AT COMPLETO (A-S) + BINARIZAÇÃO + AUTO-TRIM (v54.2) ============
+const MEU_NIF_CLIENTE = '506824730';
+
 function parsearQrCodeAT(raw){
   var s = String(raw || '').trim();
   if (!s || s.indexOf('A:') < 0 || s.indexOf('*') < 0) return null;
@@ -1511,21 +1513,44 @@ function parsearQrCodeAT(raw){
   });
   var nif = String(map.A || '').replace(/\D/g, '');
   if (nif.length !== 9) return null;
+  var nifCliente = String(map.B || '').replace(/\D/g, '');
+  var nifClienteErrado = (nifCliente.length === 9 && nifCliente !== '999999990' && nifCliente !== MEU_NIF_CLIENTE);
+  var estado = String(map.E || 'N').toUpperCase();
   var dataRaw = String(map.F || '').replace(/\D/g, '');
   var dataFmt = dataRaw.length === 8 ? (dataRaw.slice(6,8)+'/'+dataRaw.slice(4,6)+'/'+dataRaw.slice(0,4)) : '';
-  var totIva = parseFloat(String(map.N || '').replace(',', '.'));
-  var totComIva = parseFloat(String(map.O || '').replace(',', '.'));
-  var totSemIva = (isFinite(totComIva) && isFinite(totIva) && totComIva >= totIva)
-    ? Math.round((totComIva - totIva) * 100) / 100 : 0;
+  function num(k){ var v = parseFloat(String(map[k] || '').replace(',', '.')); return isFinite(v) ? v : 0; }
+  var totIva = num('N');
+  var totComIva = num('O');
+  // Soma oficial das bases tributáveis (I2 isento, I3 taxa reduzida, I5 intermédia, I7 normal + equivalentes J/K)
+  var somaBases = Math.round((num('I2') + num('I3') + num('I5') + num('I7') + num('J2') + num('J3') + num('J5') + num('J7') + num('K2') + num('K3') + num('K5') + num('K7')) * 100) / 100;
+  var totSemIva = somaBases > 0 ? somaBases : ((totComIva >= totIva && totComIva > 0) ? Math.round((totComIva - totIva) * 100) / 100 : 0);
   return {
     nif: nif,
+    nifCliente: nifCliente,
+    nifClienteErrado: nifClienteErrado,
     tipo: String(map.D || '').toUpperCase(),
+    estado: estado,
+    anulada: estado === 'A',
     data: dataFmt,
     fatura: String(map.G || '').trim(),
-    totalIva: isFinite(totIva) ? totIva : 0,
-    totalComIva: isFinite(totComIva) ? totComIva : 0,
-    totalSemIva: totSemIva
+    atcud: String(map.H || '').trim(),
+    totalIva: totIva,
+    totalComIva: totComIva,
+    totalSemIva: totSemIva,
+    somaBases: somaBases
   };
+}
+
+function _binarizarImageData(imgData){
+  var d = new Uint8ClampedArray(imgData.data);
+  var soma = 0, n = d.length / 4;
+  for (var i = 0; i < d.length; i += 4) soma += d[i];
+  var limiar = Math.max(95, Math.min(205, (soma / Math.max(1, n)) * 0.88));
+  for (var j = 0; j < d.length; j += 4){
+    var v = d[j] < limiar ? 0 : 255;
+    d[j] = d[j+1] = d[j+2] = v; d[j+3] = 255;
+  }
+  return d;
 }
 
 async function detetarQrAtNoCanvas(cv){
@@ -1541,7 +1566,7 @@ async function detetarQrAtNoCanvas(cv){
         }
       } catch(eBd){}
     }
-    // 2. Fallback jsQR (testa página inteira + 4 zonas onde as faturas PT imprimem o QR AT)
+    // 2. Fallback jsQR: passagem normal + passagem de alto contraste (binarização) para scans fracos/apagados
     if (typeof jsQR === 'function'){
       var ctx = cv.getContext('2d', { willReadFrequently: true });
       var w = cv.width, h = cv.height;
@@ -1560,6 +1585,18 @@ async function detetarQrAtNoCanvas(cv){
         if (res && res.data){
           var pQr = parsearQrCodeAT(res.data);
           if (pQr) return pQr;
+        }
+      }
+      // 2.ª passagem (recuperação de scans escuros/apagados): binarização preto-e-branco nos cantos inferiores e topo direito
+      for (var z2=1; z2<=3; z2++){
+        var zr2 = zonas[z2];
+        if (zr2[2] < 60 || zr2[3] < 60) continue;
+        var imgData2 = ctx.getImageData(zr2[0], zr2[1], zr2[2], zr2[3]);
+        var binData = _binarizarImageData(imgData2);
+        var res2 = jsQR(binData, imgData2.width, imgData2.height, { inversionAttempts: 'attemptBoth' });
+        if (res2 && res2.data){
+          var pQr2 = parsearQrCodeAT(res2.data);
+          if (pQr2) return pQr2;
         }
       }
     }
@@ -2108,7 +2145,11 @@ function processarResultadosLoteReal(resultados){
     var ehExcel = (res.modoExportacao === 'excel') || isFornecedorExcelJS(res.fornecedor||'');
     var infoExtra = ehExcel ? ' <span class="badge ok">📊 EXCEL · DESPESAS INTERNAS</span>' : '';
     if (res.ehNotaCredito) infoExtra += ' <span class="badge nc">🔄 NOTA DE CRÉDITO</span>';
-    if (res.qrAt && res.qrAt.nif) infoExtra += ' <span class="badge ok" title="Dados oficiais lidos do QR Code AT (NIF '+escHtml(res.qrAt.nif)+')">✓ QR AT · NIF '+escHtml(res.qrAt.nif)+'</span>';
+    if (res.qrAt && res.qrAt.nif){
+      var atcudTxt = res.qrAt.atcud ? (' · ATCUD: ' + res.qrAt.atcud) : '';
+      infoExtra += ' <span class="badge ok" title="Dados oficiais lidos do QR Code AT (NIF '+escHtml(res.qrAt.nif)+escHtml(atcudTxt)+')">✓ QR AT · NIF '+escHtml(res.qrAt.nif)+'</span>';
+      if (res.qrAt.atcud) infoExtra += ' <span class="badge info" title="Código ATCUD oficial da fatura">ATCUD: '+escHtml(res.qrAt.atcud)+'</span>';
+    }
     else if (res.nifFornecedor) infoExtra += ' <span class="badge info" title="Contribuinte do fornecedor detetado automaticamente">✓ NIF '+escHtml(res.nifFornecedor)+'</span>';
     if (res._tempos){
       infoExtra += ' <span class="badge info">⏱ '+(res._tempos.totalMs/1000).toFixed(1)+'s (IA: '+(res._tempos.iaMs/1000).toFixed(1)+'s · Sheet: '+(res._tempos.matchMs/1000).toFixed(1)+'s)</span>';
@@ -2146,6 +2187,12 @@ function processarResultadosLoteReal(resultados){
     totaisHtml += ' <span class="badge txt-out txt-preview-pill"></span></div>';
 
     var cardAvisosHtml = '';
+    if (res.qrAt && res.qrAt.anulada){
+      cardAvisosHtml += '<div class="card-alert err">⛔ <b>ATENÇÃO — FATURA ANULADA NO QR CODE AT (Estado: A)!</b> Confirma antes de dar entrada em stock.</div>';
+    }
+    if (res.qrAt && res.qrAt.nifClienteErrado){
+      cardAvisosHtml += '<div class="card-alert err">⛔ <b>ATENÇÃO — NIF DO CLIENTE DIFERENTE!</b> Esta fatura foi emitida ao NIF <b>'+escHtml(res.qrAt.nifCliente)+'</b> (e não ao vosso NIF <b>506824730</b> — Gaspar &amp; Novo, Lda)!</div>';
+    }
     if (res.notasFornecedor && res.notasFornecedor.length){
       cardAvisosHtml += '<div class="card-alert forn-rule">📌 <b>REGRA DO FORNECEDOR:</b> '+res.notasFornecedor.map(escHtml).join(' · ')+'</div>';
     }
