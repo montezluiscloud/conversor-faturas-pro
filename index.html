@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v56.0</title>
+<title>Conversor de Faturas Pro v57.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--primary:#0f172a;--accent:#2563eb;--success:#059669;--success-bg:#d1fae5;--warn:#d97706;--warn-bg:#fef3c7;--error:#dc2626;--error-bg:#fee2e2;--bg:#f1f5f9;--card:#ffffff;--text:#0f172a;--muted:#64748b;--border:#cbd5e1}
 *{box-sizing:border-box}
@@ -218,8 +219,46 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v56.0 Pro</h1>
+  <h1>Conversor de Faturas v57.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
+  <div id="auth-user-pill" style="display:none;margin-top:6px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;display:none;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
+    <span id="auth-user-email"></span>
+    <button type="button" onclick="terminarSessaoGoogle()" style="background:#dc2626;color:#fff;border:none;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;cursor:pointer">Sair</button>
+  </div>
+</div>
+
+<!-- ECRÃ DE BLOQUEIO GOOGLE SIGN-IN EXCLUSIVO (v57.0) -->
+<div id="auth-lock-screen" style="display:flex;position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0f172a 100%);align-items:center;justify-content:center;padding:20px">
+  <div style="background:#ffffff;max-width:480px;width:100%;border-radius:20px;padding:28px 26px;box-shadow:0 25px 60px rgba(0,0,0,.45);text-align:center;color:#0f172a">
+    <div style="font-size:38px;margin-bottom:6px">🔐</div>
+    <h2 style="margin:0;font-size:22px;font-weight:800">Conversor de Faturas v57.0 Pro</h2>
+    <div style="font-size:13px;color:#64748b;margin-top:4px">Acesso privado e protegido · Conta autorizada apenas</div>
+    <div style="margin:12px auto 16px;padding:6px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;font-size:12px;font-weight:700;color:#1d4ed8;width:fit-content">
+      montez.luis.gasparnovo@gmail.com
+    </div>
+
+    <div id="auth-signin-box" style="display:none;flex-direction:column;align-items:center;gap:12px;margin-top:8px">
+      <div id="g_id_signin_btn" style="min-height:44px;display:flex;justify-content:center"></div>
+      <div style="font-size:11px;color:#64748b">Sessão 100% gratuita via Google Identity Services</div>
+    </div>
+
+    <div id="auth-setup-box" style="display:none;text-align:left;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-top:10px;font-size:12px;line-height:1.5">
+      <div style="font-weight:800;color:#0f172a;margin-bottom:6px">⚙ Ativação única gratuita (Google OAuth Client ID):</div>
+      <div>1. Abre <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="color:#2563eb;font-weight:700">Google Cloud Console → Credenciais</a> (grátis, sem cartão).</div>
+      <div style="margin-top:4px">2. Cria <b>ID do cliente OAuth → Aplicação Web</b> e adiciona esta origem JavaScript autorizada:</div>
+      <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
+        <code id="auth-origin-code" style="flex:1;background:#e2e8f0;padding:5px 8px;border-radius:6px;font-size:11px;word-break:break-all">https://montezluiscloud.github.io</code>
+        <button type="button" onclick="copiarOrigemAuth()" style="padding:5px 9px;font-size:11px;border-radius:6px;background:#0f172a;color:#fff;border:none;cursor:pointer">Copiar</button>
+      </div>
+      <div>3. Cola aqui o <b>Client ID</b> (<code>...apps.googleusercontent.com</code>):</div>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <input id="auth-client-id-input" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com" style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px">
+        <button id="auth-save-cid-btn" type="button" onclick="guardarClientIdAuth()" style="padding:8px 12px;border-radius:8px;background:#059669;color:#fff;border:none;font-weight:700;cursor:pointer">✓ Ativar</button>
+      </div>
+    </div>
+
+    <div id="auth-status-msg" style="margin-top:14px;font-size:12px;font-weight:600;color:#475569;min-height:18px">⏳ A verificar segurança…</div>
+  </div>
 </div>
 
 <div class="utility-bar">
@@ -504,7 +543,12 @@ const GAS_WEBAPP_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyfDGv02
             redirect: 'follow',
             signal: ctrl ? ctrl.signal : undefined,
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: act, args: args, token: getApiToken() })
+            body: JSON.stringify({
+              action: act,
+              args: args,
+              token: getApiToken(),
+              idToken: (localStorage.getItem('CONVERSOR_GOOGLE_ID_TOKEN') || '').trim()
+            })
           })
           .then(function(resp) {
             if (timerId) clearTimeout(timerId);
@@ -513,6 +557,9 @@ const GAS_WEBAPP_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyfDGv02
           })
           .then(function(payload) {
             if (payload && payload.__gasBridgeError) {
+              if (payload.__gasAuthError && typeof window.onGoogleAuthRequired === 'function') {
+                window.onGoogleAuthRequired(payload.erro || 'Sessão Google expirada.');
+              }
               var e = new Error(payload.erro || 'Erro no servidor Apps Script.');
               if (onFailure) onFailure(e);
             } else if (onSuccess) {
@@ -2822,7 +2869,199 @@ function _popularSelectsFornecedores(fs) {
   if (last && fs.indexOf(last) >= 0 && sel) sel.value = last;
 }
 
+var _appInicializadaV57 = false;
+const EMAIL_AUTORIZADO_LOCAL = 'montez.luis.gasparnovo@gmail.com';
+const GOOGLE_CLIENT_ID_DEFAULT = '';
+
+function _decodificarJwtPayload(jwt){
+  try {
+    var p = String(jwt || '').split('.')[1];
+    if (!p) return null;
+    p = p.replace(/-/g, '+').replace(/_/g, '/');
+    while (p.length % 4) p += '=';
+    return JSON.parse(decodeURIComponent(escape(atob(p))));
+  } catch(e) { return null; }
+}
+
+function _obterTokenGoogleValido(){
+  var tk = (localStorage.getItem('CONVERSOR_GOOGLE_ID_TOKEN') || '').trim();
+  if (!tk) return null;
+  var info = _decodificarJwtPayload(tk);
+  if (!info || !info.email) return null;
+  if (String(info.email).toLowerCase() !== EMAIL_AUTORIZADO_LOCAL) return null;
+  if (info.exp && Number(info.exp) <= Math.floor(Date.now() / 1000) + 30) return null;
+  return { token: tk, email: String(info.email).toLowerCase(), exp: Number(info.exp || 0) };
+}
+
+function _desbloquearAppComGoogle(email){
+  var lock = document.getElementById('auth-lock-screen');
+  if (lock) lock.style.display = 'none';
+  var pill = document.getElementById('auth-user-pill');
+  var mailEl = document.getElementById('auth-user-email');
+  if (pill && mailEl){
+    mailEl.textContent = '🔒 ' + (email || EMAIL_AUTORIZADO_LOCAL);
+    pill.style.display = 'inline-flex';
+  }
+  if (!_appInicializadaV57){
+    _appInicializadaV57 = true;
+    _carregarDadosIniciaisApp();
+  }
+}
+
+window.onGoogleAuthRequired = function(msg){
+  localStorage.removeItem('CONVERSOR_GOOGLE_ID_TOKEN');
+  var lock = document.getElementById('auth-lock-screen');
+  if (lock) lock.style.display = 'flex';
+  var st = document.getElementById('auth-status-msg');
+  if (st){
+    st.style.color = '#dc2626';
+    st.textContent = '⚠ ' + (msg || 'Sessão expirada. Inicia sessão novamente com ' + EMAIL_AUTORIZADO_LOCAL);
+  }
+  var cid = (localStorage.getItem('CONVERSOR_GOOGLE_CLIENT_ID') || GOOGLE_CLIENT_ID_DEFAULT || '').trim();
+  if (cid) _renderBotaoGoogleSignIn(cid);
+};
+
+function terminarSessaoGoogle(){
+  localStorage.removeItem('CONVERSOR_GOOGLE_ID_TOKEN');
+  try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch(e){}
+  location.reload();
+}
+
+function copiarOrigemAuth(){
+  var txt = window.location.origin || 'https://montezluiscloud.github.io';
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  var st = document.getElementById('auth-status-msg');
+  if (st){ st.style.color = '#059669'; st.textContent = '✓ Origem copiada: ' + txt; }
+}
+
+function _renderBotaoGoogleSignIn(clientId, tentativas){
+  var t = tentativas || 0;
+  var signBox = document.getElementById('auth-signin-box');
+  var setupBox = document.getElementById('auth-setup-box');
+  if (signBox) signBox.style.display = 'flex';
+  if (setupBox) setupBox.style.display = 'none';
+
+  if (!(window.google && google.accounts && google.accounts.id)){
+    if (t < 25){
+      setTimeout(function(){ _renderBotaoGoogleSignIn(clientId, t + 1); }, 200);
+    } else {
+      var st = document.getElementById('auth-status-msg');
+      if (st){ st.style.color = '#dc2626'; st.textContent = '✕ Não foi possível carregar Google Sign-In. Recarrega a página.'; }
+    }
+    return;
+  }
+  google.accounts.id.initialize({
+    client_id: clientId,
+    callback: function(resp){
+      var cred = resp && resp.credential;
+      var info = _decodificarJwtPayload(cred);
+      var st = document.getElementById('auth-status-msg');
+      if (!info || !info.email){
+        if (st){ st.style.color = '#dc2626'; st.textContent = '✕ Resposta Google inválida.'; }
+        return;
+      }
+      var email = String(info.email).toLowerCase();
+      if (email !== EMAIL_AUTORIZADO_LOCAL){
+        try { google.accounts.id.disableAutoSelect(); } catch(e){}
+        localStorage.removeItem('CONVERSOR_GOOGLE_ID_TOKEN');
+        if (st){
+          st.style.color = '#dc2626';
+          st.textContent = '⛔ Acesso negado para "' + email + '". Entra com ' + EMAIL_AUTORIZADO_LOCAL + '.';
+        }
+        return;
+      }
+      localStorage.setItem('CONVERSOR_GOOGLE_ID_TOKEN', cred);
+      if (st){ st.style.color = '#059669'; st.textContent = '✓ Sessão iniciada como ' + email; }
+      _desbloquearAppComGoogle(email);
+    },
+    auto_select: true
+  });
+  var btnEl = document.getElementById('g_id_signin_btn');
+  if (btnEl){
+    btnEl.innerHTML = '';
+    google.accounts.id.renderButton(btnEl, { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', width: 280 });
+  }
+  var st = document.getElementById('auth-status-msg');
+  if (st){ st.style.color = '#475569'; st.textContent = 'Clica no botão acima para entrar com a tua conta Google.'; }
+  try { google.accounts.id.prompt(); } catch(e){}
+}
+
+function guardarClientIdAuth(){
+  var inp = document.getElementById('auth-client-id-input');
+  var cid = String((inp && inp.value) || '').trim();
+  var st = document.getElementById('auth-status-msg');
+  if (!cid || cid.indexOf('.apps.googleusercontent.com') < 0){
+    if (st){ st.style.color = '#dc2626'; st.textContent = '⚠ Cola um Client ID válido (termina em .apps.googleusercontent.com).'; }
+    return;
+  }
+  var btn = document.getElementById('auth-save-cid-btn');
+  if (btn) btn.disabled = true;
+  if (st){ st.style.color = '#2563eb'; st.textContent = '⏳ A guardar Client ID no Apps Script…'; }
+  localStorage.setItem('CONVERSOR_GOOGLE_CLIENT_ID', cid);
+
+  google.script.run
+    .withSuccessHandler(function(r){
+      if (btn) btn.disabled = false;
+      if (r && r.ok){
+        _renderBotaoGoogleSignIn(cid);
+      } else {
+        if (st){ st.style.color = '#dc2626'; st.textContent = '✕ ' + ((r && r.erro) || 'Erro ao guardar Client ID'); }
+      }
+    })
+    .withFailureHandler(function(err){
+      if (btn) btn.disabled = false;
+      // Mesmo se o Code.gs ainda estiver na versão anterior, já ativa o bloqueio local no browser
+      _renderBotaoGoogleSignIn(cid);
+    })
+    .guardarGoogleClientId(cid);
+}
+
 window.onload = function(){
+  var originEl = document.getElementById('auth-origin-code');
+  if (originEl && window.location && window.location.origin) originEl.textContent = window.location.origin;
+
+  // Modo Google Apps Script direto: Google já autentica a conta antes de abrir a página
+  if (!window.__MODO_GITHUB_PAGES__){
+    _desbloquearAppComGoogle(EMAIL_AUTORIZADO_LOCAL);
+    return;
+  }
+
+  var sess = _obterTokenGoogleValido();
+  if (sess){
+    _desbloquearAppComGoogle(sess.email);
+    return;
+  }
+
+  var cidLocal = (localStorage.getItem('CONVERSOR_GOOGLE_CLIENT_ID') || GOOGLE_CLIENT_ID_DEFAULT || '').trim();
+  if (cidLocal){
+    _renderBotaoGoogleSignIn(cidLocal);
+    return;
+  }
+
+  // Pergunta ao Apps Script se já existe GOOGLE_CLIENT_ID guardado nas Propriedades do Script
+  google.script.run
+    .withSuccessHandler(function(cfg){
+      var cidSrv = (cfg && cfg.clientId) ? String(cfg.clientId).trim() : '';
+      if (cidSrv){
+        localStorage.setItem('CONVERSOR_GOOGLE_CLIENT_ID', cidSrv);
+        _renderBotaoGoogleSignIn(cidSrv);
+      } else {
+        document.getElementById('auth-signin-box').style.display = 'none';
+        document.getElementById('auth-setup-box').style.display = 'block';
+        var st = document.getElementById('auth-status-msg');
+        if (st){ st.style.color = '#d97706'; st.textContent = 'Configura o Google Client ID acima uma única vez para ativar o Login Google.'; }
+      }
+    })
+    .withFailureHandler(function(){
+      document.getElementById('auth-signin-box').style.display = 'none';
+      document.getElementById('auth-setup-box').style.display = 'block';
+      var st = document.getElementById('auth-status-msg');
+      if (st){ st.style.color = '#d97706'; st.textContent = 'Configura o Google Client ID acima uma única vez para ativar o Login Google.'; }
+    })
+    .obterConfigAuth();
+};
+
+function _carregarDadosIniciaisApp(){
   var sel = document.getElementById('fornecedor-select');
   if (sel) {
     sel.addEventListener('change', function() {
