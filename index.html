@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v55.0</title>
+<title>Conversor de Faturas Pro v56.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -218,12 +218,13 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v55.0 Pro</h1>
+  <h1>Conversor de Faturas v56.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
 </div>
 
 <div class="utility-bar">
   <button id="btn-novo-artigo" class="btn-util btn-util-novo" type="button" onclick="abrirModalNovoArtigo()">➕ Adicionar Novo Artigo na Sheet</button>
+  <button id="btn-gerir-sheets" class="btn-util" type="button" style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border-color:#0f766e" onclick="abrirModalGerirSheets()">⚙️ Gerir Catálogo (Sheets)</button>
   <button id="btn-atualizar" class="btn-util" type="button" onclick="atualizarProdutosERegras(true)">🔄 Atualizar Produtos</button>
   <button id="btn-diag" class="btn-util" type="button" onclick="testarLigacao()">🔍 Testar ligação</button>
   <button id="btn-sheet" class="btn-util" type="button" onclick="window.open('https://docs.google.com/spreadsheets/d/1lYV2GBew1sOneJxZUjp3vXi_4TNU6f_G3csbpejyjhs/edit','_blank')">📊 Abrir Sheet</button>
@@ -319,6 +320,65 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
       <button type="button" class="btn-secondary" onclick="fecharModalNovoArtigo()">Cancelar</button>
       <button id="na-btn-mais" type="button" class="btn-secondary" style="border-color:#059669;color:#065f46" onclick="guardarNovoArtigoModal(true)">💾 Guardar e Adicionar Outro</button>
       <button id="na-btn-guardar" type="button" class="btn-primary" style="background:linear-gradient(135deg,#059669,#10b981)" onclick="guardarNovoArtigoModal(false)">✓ Guardar na Sheet</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: GESTÃO COMPLETA DO CATÁLOGO (GOOGLE SHEETS NA WEB APP - v56.0) -->
+<div id="modal-gerir-sheets" class="modal-overlay">
+  <div class="modal-content" style="max-width:1120px;max-height:90vh">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;flex-wrap:wrap">
+      <div>
+        <h2 style="margin:0;font-size:20px">⚙️ Gerir Catálogo da Google Sheet</h2>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">Adiciona, edita ou remove artigos e cria novos fornecedores diretamente aqui — sem abrir o Google Sheets.</div>
+      </div>
+      <button type="button" class="btn-secondary" style="padding:8px 12px" onclick="fecharModalGerirSheets()">✕ Fechar</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+      <input id="gs-forn-filtro" type="text" placeholder="Filtrar fornecedor…" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;width:180px" oninput="filtrarFornecedoresGerirSheets()">
+      <select id="gs-fornecedor" class="top-search-select" style="min-width:240px;flex:1" onchange="carregarProdutosFornecedorGerir()"><option value="">Seleciona um fornecedor…</option></select>
+      <button type="button" class="btn-secondary" style="border-color:#0f766e;color:#0f766e;font-weight:700" onclick="toggleCriarFornecedorGS()">🏢 + Novo Fornecedor</button>
+      <button type="button" class="btn-secondary" onclick="carregarProdutosFornecedorGerir()">🔄 Recarregar</button>
+    </div>
+
+    <div id="gs-novo-forn-box" style="display:none;margin-top:10px;padding:10px 12px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;gap:8px;align-items:center;flex-wrap:wrap">
+      <input id="gs-novo-forn-nome" type="text" placeholder="Nome do novo fornecedor (ex.: NOVO FORNECEDOR LDA)" style="flex:1;min-width:240px;padding:8px 10px;border:1px solid #5eead4;border-radius:8px;font-size:13px;text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+      <button id="gs-btn-criar-forn" type="button" class="btn-primary" style="background:linear-gradient(135deg,#0f766e,#0d9488);padding:8px 14px" onclick="criarNovoFornecedorGerirSheets()">✓ Criar Aba na Sheet</button>
+      <button type="button" class="btn-secondary" style="padding:8px 12px" onclick="toggleCriarFornecedorGS(false)">Cancelar</button>
+    </div>
+
+    <div id="gs-add-box" style="display:none;margin-top:10px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px">
+      <div style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:6px">➕ Adicionar Novo Artigo neste Fornecedor</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="gs-add-des" type="text" placeholder="Designação do artigo *" style="flex:2;min-width:200px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;font-size:12px" oninput="this.value=this.value.toUpperCase()">
+        <input id="gs-add-cod" type="text" placeholder="Cód. Interno *" style="width:120px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;font-size:12px;font-family:monospace;font-weight:700" oninput="this.value=this.value.toUpperCase()">
+        <input id="gs-add-nota" type="text" placeholder="Nota / Regra (opcional)" style="flex:1;min-width:150px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;font-size:12px" oninput="this.value=this.value.toUpperCase()">
+        <input id="gs-add-bar" type="text" placeholder="Cód. Barras / EAN" style="width:140px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;font-size:12px;font-family:monospace">
+        <button id="gs-btn-add" type="button" class="btn-primary" style="background:linear-gradient(135deg,#059669,#10b981);padding:7px 14px;font-size:12px" onclick="adicionarRapidoGerirSheets()">✓ Adicionar</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+      <input id="gs-prod-filtro" type="text" placeholder="🔍 Filtrar artigos deste fornecedor por nome, código ou EAN…" style="flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px" oninput="renderTabelaGerirSheets()">
+      <span id="gs-status" style="font-size:12px;font-weight:600;color:var(--muted)">Seleciona um fornecedor.</span>
+    </div>
+
+    <div class="modal-body" style="max-height:46vh;margin-top:10px;padding:0">
+      <table class="lupa-table" style="width:100%">
+        <thead style="position:sticky;top:0;background:#f1f5f9;z-index:2">
+          <tr>
+            <th style="text-align:left">Produto / Designação</th>
+            <th style="text-align:left;width:130px">Cód. Interno</th>
+            <th style="text-align:left;width:210px">Nota / Regra</th>
+            <th style="text-align:left;width:145px">Cód. Barras / EAN</th>
+            <th style="text-align:right;width:150px">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="gs-tbody">
+          <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Escolhe um fornecedor acima para gerir os seus artigos.</td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </div>
@@ -2860,6 +2920,275 @@ function abrirModalSaudeIAs() {
     linhas.push('');
   });
   showAlert(linhas.join('\n'), '🩺 Alerta de Saúde das IAs — Como Corrigir');
+}
+
+// ============ GERIR CATÁLOGO (GOOGLE SHEETS NA WEB APP - v56.0) ============
+var _gsProdutosAtuais = [];
+var _gsFornecedorAtual = '';
+
+function abrirModalGerirSheets(fornPre){
+  document.getElementById('gs-forn-filtro').value = '';
+  document.getElementById('gs-prod-filtro').value = '';
+  toggleCriarFornecedorGS(false);
+  var selForn = fornPre || (document.getElementById('fornecedor-select') ? document.getElementById('fornecedor-select').value : '') || _gsFornecedorAtual || '';
+  filtrarFornecedoresGerirSheets(selForn);
+  document.getElementById('modal-gerir-sheets').style.display = 'flex';
+  if (document.getElementById('gs-fornecedor').value){
+    carregarProdutosFornecedorGerir();
+  }
+}
+
+function fecharModalGerirSheets(){
+  document.getElementById('modal-gerir-sheets').style.display = 'none';
+}
+
+function toggleCriarFornecedorGS(force){
+  var box = document.getElementById('gs-novo-forn-box');
+  var show = (typeof force === 'boolean') ? force : (box.style.display === 'none' || !box.style.display);
+  box.style.display = show ? 'flex' : 'none';
+  if (show){
+    document.getElementById('gs-novo-forn-nome').value = '';
+    setTimeout(function(){ document.getElementById('gs-novo-forn-nome').focus(); }, 40);
+  }
+}
+
+function filtrarFornecedoresGerirSheets(fornPreferido){
+  var filtro = (document.getElementById('gs-forn-filtro').value || '').toLowerCase();
+  var sel = document.getElementById('gs-fornecedor');
+  var atual = fornPreferido !== undefined ? fornPreferido : sel.value;
+  var lista = (typeof _obterListaFornecedoresUI === 'function') ? _obterListaFornecedoresUI() : [];
+  var filtrados = lista.filter(function(f){ return !filtro || String(f).toLowerCase().indexOf(filtro) >= 0; });
+  sel.innerHTML = '<option value="">Seleciona um fornecedor…</option>' +
+    filtrados.map(function(f){
+      var esc = String(f).replace(/"/g, '&quot;');
+      return '<option value="' + esc + '">' + esc + '</option>';
+    }).join('');
+  if (atual && filtrados.indexOf(atual) >= 0) sel.value = atual;
+}
+
+function carregarProdutosFornecedorGerir(){
+  var forn = String(document.getElementById('gs-fornecedor').value || '').trim();
+  _gsFornecedorAtual = forn;
+  var addBox = document.getElementById('gs-add-box');
+  var st = document.getElementById('gs-status');
+  var tbody = document.getElementById('gs-tbody');
+  if (!forn){
+    addBox.style.display = 'none';
+    _gsProdutosAtuais = [];
+    st.style.color = 'var(--muted)';
+    st.textContent = 'Seleciona um fornecedor.';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Escolhe um fornecedor acima para gerir os seus artigos.</td></tr>';
+    return;
+  }
+  addBox.style.display = 'block';
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A carregar artigos de "' + forn + '"…';
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">A carregar da Google Sheet…</td></tr>';
+
+  google.script.run.withSuccessHandler(function(r){
+    if (!r || !r.ok){
+      st.style.color = 'var(--error)';
+      st.textContent = '✕ ' + ((r && r.erro) || 'Erro ao carregar');
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--error);padding:20px">Erro ao ler aba.</td></tr>';
+      return;
+    }
+    _gsProdutosAtuais = Array.isArray(r.produtos) ? r.produtos : [];
+    st.style.color = 'var(--success)';
+    st.textContent = '✓ ' + _gsProdutosAtuais.length + ' artigos em "' + (r.aba || forn) + '"';
+    renderTabelaGerirSheets();
+  }).withFailureHandler(function(err){
+    st.style.color = 'var(--error)';
+    st.textContent = '✕ Erro de ligação: ' + (err && err.message ? err.message : err);
+  }).listarProdutosAba(forn);
+}
+
+function renderTabelaGerirSheets(){
+  var tbody = document.getElementById('gs-tbody');
+  var q = String(document.getElementById('gs-prod-filtro').value || '').trim().toLowerCase();
+  var lista = _gsProdutosAtuais.filter(function(p){
+    if (!q) return true;
+    return (p.designacao || '').toLowerCase().indexOf(q) >= 0 ||
+           (p.codigoInterno || '').toLowerCase().indexOf(q) >= 0 ||
+           (p.notaSheet || '').toLowerCase().indexOf(q) >= 0 ||
+           (p.codigoBarras || '').toLowerCase().indexOf(q) >= 0;
+  });
+  if (!lista.length){
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:22px">Nenhum artigo encontrado.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = '';
+  lista.forEach(function(p){
+    var tr = document.createElement('tr');
+    tr.dataset.row = String(p.rowIndex);
+    var tdDes = document.createElement('td');
+    var inDes = document.createElement('input');
+    inDes.type = 'text'; inDes.className = 'gs-in-des'; inDes.value = p.designacao || '';
+    inDes.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px';
+    inDes.oninput = function(){ this.value = this.value.toUpperCase(); };
+    tdDes.appendChild(inDes);
+
+    var tdCod = document.createElement('td');
+    var inCod = document.createElement('input');
+    inCod.type = 'text'; inCod.className = 'gs-in-cod'; inCod.value = p.codigoInterno || '';
+    inCod.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:monospace;font-weight:700';
+    inCod.oninput = function(){ this.value = this.value.toUpperCase(); };
+    tdCod.appendChild(inCod);
+
+    var tdNota = document.createElement('td');
+    var inNota = document.createElement('input');
+    inNota.type = 'text'; inNota.className = 'gs-in-nota'; inNota.value = p.notaSheet || '';
+    inNota.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px';
+    inNota.oninput = function(){ this.value = this.value.toUpperCase(); };
+    tdNota.appendChild(inNota);
+
+    var tdBar = document.createElement('td');
+    var inBar = document.createElement('input');
+    inBar.type = 'text'; inBar.className = 'gs-in-bar'; inBar.value = p.codigoBarras || '';
+    inBar.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:monospace';
+    tdBar.appendChild(inBar);
+
+    var tdAct = document.createElement('td');
+    tdAct.style.cssText = 'text-align:right;white-space:nowrap';
+    var btnSave = document.createElement('button');
+    btnSave.type = 'button'; btnSave.className = 'btn-mini-ok'; btnSave.textContent = '💾';
+    btnSave.title = 'Guardar alterações desta linha';
+    btnSave.style.cssText = 'padding:5px 9px;margin-right:4px;font-size:12px';
+    btnSave.onclick = function(){ guardarLinhaGerirSheets(btnSave, tr, p.rowIndex); };
+
+    var btnDel = document.createElement('button');
+    btnDel.type = 'button'; btnDel.className = 'btn-mini-warn'; btnDel.textContent = '🗑';
+    btnDel.title = 'Remover artigo da Sheet';
+    btnDel.style.cssText = 'padding:5px 9px;font-size:12px;background:#fee2e2;color:#991b1b;border-color:#fca5a5';
+    btnDel.onclick = function(){ removerLinhaGerirSheets(btnDel, p.rowIndex, inDes.value); };
+
+    tdAct.appendChild(btnSave);
+    tdAct.appendChild(btnDel);
+
+    tr.appendChild(tdDes); tr.appendChild(tdCod); tr.appendChild(tdNota); tr.appendChild(tdBar); tr.appendChild(tdAct);
+    tbody.appendChild(tr);
+  });
+}
+
+function guardarLinhaGerirSheets(btn, tr, rowIndex){
+  var forn = _gsFornecedorAtual;
+  var des = tr.querySelector('.gs-in-des').value.trim().toUpperCase();
+  var cod = tr.querySelector('.gs-in-cod').value.trim().toUpperCase();
+  var nota = tr.querySelector('.gs-in-nota').value.trim().toUpperCase();
+  var bar = tr.querySelector('.gs-in-bar').value.trim().toUpperCase();
+  var st = document.getElementById('gs-status');
+  if (!des || !cod){
+    st.style.color = 'var(--error)';
+    st.textContent = '⚠ Designação e Código Interno são obrigatórios.';
+    return;
+  }
+  btn.disabled = true; btn.textContent = '⏳';
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A guardar alterações na Sheet…';
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled = false; btn.textContent = '💾';
+    if (!r || !r.ok){
+      st.style.color = 'var(--error)';
+      st.textContent = '✕ ' + ((r && r.erro) || 'Falha ao guardar');
+      return;
+    }
+    if (typeof atualizarProdutosERegras === 'function') atualizarProdutosERegras(false);
+    carregarProdutosFornecedorGerir();
+  }).withFailureHandler(function(err){
+    btn.disabled = false; btn.textContent = '💾';
+    st.style.color = 'var(--error)';
+    st.textContent = '✕ Erro: ' + (err && err.message ? err.message : err);
+  }).editarProdutoNaSheet(forn, rowIndex, des, cod, nota, bar);
+}
+
+function removerLinhaGerirSheets(btn, rowIndex, nomeArtigo){
+  if (!confirm('Remover permanentemente "' + (nomeArtigo || 'este artigo') + '" da aba "' + _gsFornecedorAtual + '"?')) return;
+  var forn = _gsFornecedorAtual;
+  var st = document.getElementById('gs-status');
+  btn.disabled = true; btn.textContent = '⏳';
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A remover artigo da Sheet…';
+  google.script.run.withSuccessHandler(function(r){
+    if (!r || !r.ok){
+      btn.disabled = false; btn.textContent = '🗑';
+      st.style.color = 'var(--error)';
+      st.textContent = '✕ ' + ((r && r.erro) || 'Falha ao remover');
+      return;
+    }
+    if (typeof atualizarProdutosERegras === 'function') atualizarProdutosERegras(false);
+    carregarProdutosFornecedorGerir();
+  }).withFailureHandler(function(err){
+    btn.disabled = false; btn.textContent = '🗑';
+    st.style.color = 'var(--error)';
+    st.textContent = '✕ Erro: ' + (err && err.message ? err.message : err);
+  }).removerProdutoNaSheet(forn, rowIndex);
+}
+
+function adicionarRapidoGerirSheets(){
+  var forn = _gsFornecedorAtual;
+  var des = document.getElementById('gs-add-des').value.trim().toUpperCase();
+  var cod = document.getElementById('gs-add-cod').value.trim().toUpperCase();
+  var nota = document.getElementById('gs-add-nota').value.trim().toUpperCase();
+  var bar = document.getElementById('gs-add-bar').value.trim().toUpperCase();
+  var st = document.getElementById('gs-status');
+  if (!forn || !des || !cod){
+    st.style.color = 'var(--error)';
+    st.textContent = '⚠ Preenche a Designação e o Código Interno.';
+    return;
+  }
+  var btn = document.getElementById('gs-btn-add');
+  btn.disabled = true;
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A adicionar artigo em "' + forn + '"…';
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled = false;
+    if (!r || !r.ok){
+      st.style.color = 'var(--error)';
+      st.textContent = '✕ ' + ((r && r.erro) || 'Falha ao adicionar');
+      return;
+    }
+    document.getElementById('gs-add-des').value = '';
+    document.getElementById('gs-add-cod').value = '';
+    document.getElementById('gs-add-nota').value = '';
+    document.getElementById('gs-add-bar').value = '';
+    if (typeof atualizarProdutosERegras === 'function') atualizarProdutosERegras(false);
+    carregarProdutosFornecedorGerir();
+  }).withFailureHandler(function(err){
+    btn.disabled = false;
+    st.style.color = 'var(--error)';
+    st.textContent = '✕ Erro: ' + (err && err.message ? err.message : err);
+  }).adicionarProdutoNaSheet(forn, des, cod, bar, nota);
+}
+
+function criarNovoFornecedorGerirSheets(){
+  var nome = document.getElementById('gs-novo-forn-nome').value.trim().toUpperCase();
+  var st = document.getElementById('gs-status');
+  if (!nome){
+    st.style.color = 'var(--error)';
+    st.textContent = '⚠ Escreve o nome do novo fornecedor.';
+    return;
+  }
+  var btn = document.getElementById('gs-btn-criar-forn');
+  btn.disabled = true;
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A criar fornecedor "' + nome + '"…';
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled = false;
+    if (!r || !r.ok){
+      st.style.color = 'var(--error)';
+      st.textContent = '✕ ' + ((r && r.erro) || 'Falha ao criar fornecedor');
+      return;
+    }
+    if (Array.isArray(r.fornecedores) && typeof _popularSelectsFornecedores === 'function'){
+      _popularSelectsFornecedores(r.fornecedores);
+    }
+    toggleCriarFornecedorGS(false);
+    filtrarFornecedoresGerirSheets(r.aba || nome);
+    carregarProdutosFornecedorGerir();
+  }).withFailureHandler(function(err){
+    btn.disabled = false;
+    st.style.color = 'var(--error)';
+    st.textContent = '✕ Erro: ' + (err && err.message ? err.message : err);
+  }).criarFornecedorNaApp(nome);
 }
 
 // drag&drop
