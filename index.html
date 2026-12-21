@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v58.0</title>
+<title>Conversor de Faturas Pro v59.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -92,7 +92,12 @@ input.pu-input{width:96px;padding:7px 8px;border:1px solid #bbf7d0;border-radius
 .lote-nav-pill.pill-warn{border-left:4px solid #f59e0b;background:#fffbeb}
 .lote-nav-pill.pill-nc{border-left:4px solid #7c3aed;background:#f5f3ff}
 tbody tr:nth-child(even){background:#f8fafc}
+tbody tr:hover{background:#eff6ff !important;transition:background .12s}
 tbody tr[data-troca="1"]{background:#fffbeb !important;border-left:4px solid #f59e0b}
+.prod-input-wrap{display:flex;gap:5px;align-items:center}
+.prod-input-wrap input.prod{flex:1;min-width:210px}
+.btn-lista-forn{padding:7px 9px !important;font-size:13px !important;border-radius:8px !important;background:#f1f5f9 !important;color:#0f172a !important;border:1px solid #cbd5e1 !important;flex-shrink:0}
+.btn-lista-forn:hover{background:#e0e7ff !important;border-color:#6366f1 !important;color:#4338ca !important}
 .novo-artigo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .novo-artigo-field{display:flex;flex-direction:column;gap:5px}
 .novo-artigo-field.full{grid-column:1 / -1}
@@ -112,6 +117,7 @@ tbody tr[data-troca="1"]{background:#fffbeb !important;border-left:4px solid #f5
 .outro-forn-box{font-size:11px;font-weight:700;color:#c2410c;background:#ffedd5;border:1px solid #fdba74;padding:5px 8px;border-radius:6px;margin-top:5px}
 .peso-warn-box{font-size:11px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;padding:5px 8px;border-radius:6px;margin-top:5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;min-width:1180px}
+thead th{background:#f8fafc;color:#475569;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid #cbd5e1}
 td,th{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
 th{font-size:11px;text-transform:uppercase;color:var(--muted)}
 tr.row-highlight{outline:2px solid var(--accent);background:#eff6ff !important}
@@ -219,7 +225,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v58.0 Pro</h1>
+  <h1>Conversor de Faturas v59.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <div id="auth-user-pill" style="display:none;margin-top:6px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;display:none;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
     <span id="auth-user-email"></span>
@@ -231,7 +237,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 <div id="auth-lock-screen" style="display:flex;position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0f172a 100%);align-items:center;justify-content:center;padding:20px">
   <div style="background:#ffffff;max-width:480px;width:100%;border-radius:20px;padding:28px 26px;box-shadow:0 25px 60px rgba(0,0,0,.45);text-align:center;color:#0f172a">
     <div style="font-size:38px;margin-bottom:6px">🔐</div>
-    <h2 style="margin:0;font-size:22px;font-weight:800">Conversor de Faturas v58.0 Pro</h2>
+    <h2 style="margin:0;font-size:22px;font-weight:800">Conversor de Faturas v59.0 Pro</h2>
     <div style="font-size:13px;color:#64748b;margin-top:4px">Acesso privado e protegido · Conta autorizada apenas</div>
     <div style="margin:12px auto 16px;padding:6px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;font-size:12px;font-weight:700;color:#1d4ed8;width:fit-content">
       montez.luis.gasparnovo@gmail.com
@@ -417,6 +423,40 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
         <tbody id="gs-tbody">
           <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Escolhe um fornecedor acima para gerir os seus artigos.</td></tr>
         </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ESCOLHER ARTIGO DA LISTA DO FORNECEDOR E MEMORIZAR ALIAS (v59.0) -->
+<div id="modal-escolher-forn" class="modal-overlay">
+  <div class="modal-content" style="max-width:860px;max-height:88vh">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;flex-wrap:wrap">
+      <div>
+        <h2 id="ef-titulo" style="margin:0;font-size:19px">📋 Lista de Artigos do Fornecedor</h2>
+        <div id="ef-original-info" style="font-size:12px;color:#475569;margin-top:3px"></div>
+      </div>
+      <button type="button" class="btn-secondary" style="padding:8px 12px" onclick="fecharModalEscolherForn()">✕ Fechar</button>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap">
+      <input id="ef-filtro" type="text" placeholder="🔍 Pesquisar nos artigos deste fornecedor por nome, código ou EAN…" style="flex:1;min-width:220px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px" oninput="renderTabelaEscolherForn()">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:7px 11px;border-radius:10px;cursor:pointer">
+        <input id="ef-memorizar-chk" type="checkbox" checked style="width:15px;height:15px">
+        💾 Memorizar para a próxima fatura (Alias)
+      </label>
+    </div>
+    <div id="ef-status" style="font-size:12px;color:var(--muted);margin-top:8px;font-weight:600"></div>
+    <div class="modal-body" style="max-height:48vh;margin-top:8px;padding:0">
+      <table class="lupa-table" style="width:100%">
+        <thead style="position:sticky;top:0;background:#f1f5f9;z-index:2">
+          <tr>
+            <th style="text-align:left">Produto / Designação na Sheet</th>
+            <th style="text-align:left;width:130px">Cód. Interno</th>
+            <th style="text-align:left;width:190px">Nota / Regra</th>
+            <th style="text-align:right;width:110px">Ação</th>
+          </tr>
+        </thead>
+        <tbody id="ef-tbody"></tbody>
       </table>
     </div>
   </div>
@@ -1085,13 +1125,14 @@ function filterAutocomplete(input){
   var raw = (input.value||'').trim(), c = input.nextElementSibling;
   if (!c) return;
   if (raw.length<2){ c.style.display='none'; c.innerHTML=''; return; }
-  var forn = input.getAttribute('data-fornecedor')||'';
+  var forn = (input.getAttribute('data-fornecedor')||'').trim();
   var local = [];
-  try { local = localSearch(raw, forn, false); } catch(e){ local=[]; }
+  // v59.0: Quando o fornecedor está identificado, filtra ESTRITAMENTE só artigos desse fornecedor!
+  try { local = localSearch(raw, forn, !!forn); } catch(e){ local=[]; }
   if (local.length>0){
     renderAutocomplete(input, local);
   } else {
-    renderAutocomplete(input, [], 'A procurar em todos os fornecedores…');
+    renderAutocomplete(input, [], forn ? ('A procurar em "' + forn + '"…') : 'A procurar em todos os fornecedores…');
     if (_acDebounceTimer) clearTimeout(_acDebounceTimer);
     _acDebounceTimer = setTimeout(function(){
       google.script.run.withSuccessHandler(function(res){
@@ -1099,9 +1140,11 @@ function filterAutocomplete(input){
         if (res && res.ok && res.produtos && res.produtos.length){
           renderAutocomplete(input, res.produtos);
         } else {
-          renderAutocomplete(input, [], 'Sem resultados para "'+raw+'" — tenta apenas 1 palavra (ex.: "PERA")');
+          renderAutocomplete(input, [], forn
+            ? ('Sem resultados em "' + forn + '" — usa a 🔍 Lupa no topo para pesquisar noutros fornecedores')
+            : ('Sem resultados para "' + raw + '" — tenta apenas 1 palavra (ex.: "PERA")'));
         }
-      }).pesquisarProdutosServidor(raw, '');
+      }).pesquisarProdutosServidor(raw, forn);
     }, 250);
   }
 }
@@ -2404,7 +2447,7 @@ function processarResultadosLoteReal(resultados){
       var prodCls = l.metodo==='nao-encontrado' ? ' cell-err' : ((l.metodo==='nome-fuzzy'||l.metodo==='nome-ambiguo'||l.outroFornecedor) ? ' cell-warn' : '');
       var qtdCls = l.matematicaOk===false ? ' cell-err' : ((l.alertaPesoGramas||l.alertaMath) ? ' cell-warn' : '');
       var codCls = (!ehExcel && (!l.codigoInterno || l.metodo==='nao-encontrado')) ? ' cell-err' : '';
-      var prodCell = '<div class="autocomplete-container"><input class="prod'+prodCls+'" autocomplete="off" data-fornecedor="'+escAttr(res.fornecedor||'')+'" data-original="'+escAttr(l.original||l.designacao)+'" value="'+escAttr(l.designacao)+'" oninput="marcarEditado(this);filterAutocomplete(this);"><div class="autocomplete-items"></div></div>';
+      var prodCell = '<div class="autocomplete-container"><div class="prod-input-wrap"><input class="prod'+prodCls+'" autocomplete="off" data-fornecedor="'+escAttr(res.fornecedor||'')+'" data-original="'+escAttr(l.original||l.designacao)+'" value="'+escAttr(l.designacao)+'" oninput="marcarEditado(this);filterAutocomplete(this);"><button type="button" class="btn-lista-forn" onclick="abrirModalEscolherForn(this)" title="Escolher da lista deste fornecedor e memorizar para a próxima fatura">📋</button></div><div class="autocomplete-items"></div></div>';
       var origTxt = String(l.original || l.designacao || '').trim();
       if (origTxt) prodCell += '<div class="original-hint">Original: '+escHtml(origTxt)+'</div>';
       if (l.outroFornecedor) prodCell += '<div class="outro-forn-box">🔀 DO FORNECEDOR: '+escHtml(l.outroFornecedor)+'</div>';
@@ -2426,7 +2469,12 @@ function processarResultadosLoteReal(resultados){
         if (dv.length || btnGroq) prodCell += '<div class="divergencia-box">⚠ As 2 leituras discordam:'+btnGroq+'<br>'+escHtml(dv.join('\n'))+'</div>';
       }
       if (l.candidatos && l.candidatos.length){
-        var sug = l.candidatos.filter(c=>c.score>=30);
+        var fornNormCard = normJS(res.fornecedor || '');
+        var sug = l.candidatos.filter(function(c){
+          if (c.score < 30) return false;
+          if (res.fornecedorReconhecido && fornNormCard && c.fornecedorProduto && normJS(c.fornecedorProduto) !== fornNormCard) return false;
+          return true;
+        });
         if (sug.length){
           prodCell += '<div class="suggestions-box"><b>Sugestões:</b> '+sug.slice(0,4).map(function(c){
             return '<span class="sug-item"><button type="button" class="candidato-btn" data-designacao="'+escAttr(c.designacao)+'" data-codigo="'+escAttr(c.codigoInterno||'')+'" onclick="pickCandidateBtn(this)">'+escHtml(c.designacao)+' ('+c.score+'%)</button><button type="button" class="candidato-rej-btn" data-orig="'+escAttr(l.original||l.designacao)+'" data-prod="'+escAttr(c.designacao)+'" data-cod="'+escAttr(c.codigoInterno||'')+'" data-forn="'+escAttr(res.fornecedor||'')+'" onclick="rejeitarSugestaoBtn(this)" title="Não é este">✕</button></span>';
@@ -3428,6 +3476,131 @@ function criarNovoFornecedorGerirSheets(){
     st.style.color = 'var(--error)';
     st.textContent = '✕ Erro: ' + (err && err.message ? err.message : err);
   }).criarFornecedorNaApp(nome);
+}
+
+// ============ ESCOLHER ARTIGO DA LISTA DO FORNECEDOR + MEMORIZAR ALIAS (v59.0) ============
+var _efInputAlvo = null;
+var _efFornecedor = '';
+var _efListaFornecedor = [];
+
+function abrirModalEscolherForn(btn){
+  var tr = btn.closest('tr');
+  if (!tr) return;
+  var inp = tr.querySelector('input.prod');
+  if (!inp) return;
+  _efInputAlvo = inp;
+  _efFornecedor = String(inp.getAttribute('data-fornecedor') || '').trim();
+  var orig = String(inp.getAttribute('data-original') || inp.value || '').trim();
+
+  document.getElementById('ef-titulo').textContent = _efFornecedor
+    ? ('📋 Artigos de ' + _efFornecedor)
+    : '📋 Artigos (Fornecedor não identificado)';
+  document.getElementById('ef-original-info').innerHTML = orig
+    ? ('Original na fatura: <b>"' + escHtml(orig) + '"</b> — escolhe o artigo correto abaixo para aplicar' + (_efFornecedor ? ' e memorizar para a próxima.' : '.'))
+    : 'Escolhe o artigo correto da lista abaixo.';
+  document.getElementById('ef-filtro').value = '';
+  document.getElementById('ef-memorizar-chk').checked = !!_efFornecedor;
+  document.getElementById('ef-memorizar-chk').disabled = !_efFornecedor;
+
+  var fn = normJS(_efFornecedor);
+  if (_efFornecedor && Array.isArray(_catalogoCompleto) && _catalogoCompleto.length){
+    _efListaFornecedor = _catalogoCompleto.filter(function(p){
+      return normJS(p.fornecedor || '') === fn;
+    });
+  } else {
+    _efListaFornecedor = Array.isArray(_catalogoCompleto) ? _catalogoCompleto.slice(0, 300) : [];
+  }
+
+  document.getElementById('modal-escolher-forn').style.display = 'flex';
+  var st = document.getElementById('ef-status');
+
+  if (_efFornecedor && !_efListaFornecedor.length){
+    st.style.color = 'var(--accent)';
+    st.textContent = '⏳ A carregar lista de artigos de "' + _efFornecedor + '"…';
+    document.getElementById('ef-tbody').innerHTML = '';
+    google.script.run.withSuccessHandler(function(r){
+      if (r && r.ok && Array.isArray(r.produtos)){
+        _efListaFornecedor = r.produtos.map(function(p){
+          return { designacao: p.designacao, codigoInterno: p.codigoInterno, notaSheet: p.notaSheet || '', codigoBarras: p.codigoBarras || '', fornecedor: r.aba || _efFornecedor };
+        });
+      }
+      renderTabelaEscolherForn();
+    }).withFailureHandler(function(){
+      renderTabelaEscolherForn();
+    }).listarProdutosAba(_efFornecedor);
+  } else {
+    renderTabelaEscolherForn();
+  }
+  setTimeout(function(){ document.getElementById('ef-filtro').focus(); }, 60);
+}
+
+function fecharModalEscolherForn(){
+  document.getElementById('modal-escolher-forn').style.display = 'none';
+}
+
+function renderTabelaEscolherForn(){
+  var q = normJS(document.getElementById('ef-filtro').value || '');
+  var st = document.getElementById('ef-status');
+  var tbody = document.getElementById('ef-tbody');
+  var lista = _efListaFornecedor.filter(function(p){
+    if (!q) return true;
+    return normJS(p.designacao || '').indexOf(q) >= 0 ||
+           normJS(p.codigoInterno || '').indexOf(q) >= 0 ||
+           normJS(p.codigoBarras || '').indexOf(q) >= 0 ||
+           normJS(p.notaSheet || '').indexOf(q) >= 0;
+  });
+  st.style.color = '#065f46';
+  st.textContent = lista.length + ' artigo(s) encontrado(s)' + (_efFornecedor ? (' em "' + _efFornecedor + '"') : '') + '.';
+  if (!lista.length){
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:22px">Nenhum artigo encontrado. Usa a 🔍 Lupa no topo se precisares de procurar noutro fornecedor.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = '';
+  lista.slice(0, 200).forEach(function(p){
+    var tr = document.createElement('tr');
+    tr.style.cursor = 'pointer';
+    tr.onclick = function(){ selecionarProdutoListaForn(p); };
+    var td1 = document.createElement('td');
+    td1.innerHTML = '<b>' + escHtml(p.designacao || '') + '</b>';
+    var td2 = document.createElement('td');
+    td2.innerHTML = '<span class="copy-chip">' + escHtml(p.codigoInterno || '-') + '</span>';
+    var td3 = document.createElement('td');
+    td3.innerHTML = p.notaSheet ? ('<span style="color:#991b1b;font-weight:700;font-size:11px">' + escHtml(p.notaSheet) + '</span>') : '<span style="color:#cbd5e1">-</span>';
+    var td4 = document.createElement('td');
+    td4.style.textAlign = 'right';
+    td4.innerHTML = '<button type="button" class="btn-mini-green">✓ Escolher</button>';
+    tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4);
+    tbody.appendChild(tr);
+  });
+}
+
+function selecionarProdutoListaForn(p){
+  if (!_efInputAlvo) return;
+  var inp = _efInputAlvo;
+  var tr = inp.closest('tr');
+  var orig = String(inp.getAttribute('data-original') || inp.value || '').trim();
+  var deveMemorizar = document.getElementById('ef-memorizar-chk').checked && _efFornecedor && p.designacao;
+
+  inp.value = p.designacao || '';
+  inp.classList.remove('cell-err', 'cell-warn');
+  updateCodeInRow(inp, p.codigoInterno || '', true, p.notaSheet || '', p.fornecedor || _efFornecedor);
+  if (tr){
+    var codInp = tr.querySelector('.cod-input');
+    if (codInp) codInp.classList.remove('cell-err', 'cell-warn');
+  }
+  fecharModalEscolherForn();
+
+  if (deveMemorizar && orig && normJS(orig) !== normJS(p.designacao)){
+    var barOrig = tr ? (tr.getAttribute('data-bar-orig') || '') : '';
+    google.script.run.withSuccessHandler(function(r){
+      if (r && r.ok && tr){
+        var eEl = tr.querySelector('.estado-cell');
+        if (eEl && !eEl.querySelector('.badge-mem-ok')){
+          eEl.insertAdjacentHTML('beforeend', ' <span class="badge ok badge-mem-ok" title="Memorizado para as próximas faturas!">✓ Memorizado</span>');
+        }
+      }
+    }).memorizarAssociacaoManual(_efFornecedor, orig, p.designacao, p.codigoInterno || '', barOrig);
+  }
 }
 
 // drag&drop
