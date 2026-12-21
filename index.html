@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v63.0</title>
+<title>Conversor de Faturas Pro v64.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -17,6 +17,17 @@
     if (window.google && window.google.script && window.google.script.run) {
       document.documentElement.classList.add('auth-ok');
       return;
+    }
+    var st = (localStorage.getItem('CONVERSOR_SESSION_TOKEN') || '').trim();
+    if (st && st.split('.').length === 2) {
+      var sp = st.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+      while (sp.length % 4) sp += '=';
+      var sInfo = JSON.parse(decodeURIComponent(escape(atob(sp))));
+      if (sInfo && sInfo.email && String(sInfo.email).toLowerCase() === 'montez.luis.gasparnovo@gmail.com' &&
+          sInfo.exp && Number(sInfo.exp) > Math.floor(Date.now()/1000) + 60) {
+        document.documentElement.classList.add('auth-ok');
+        return;
+      }
     }
     var tk = (localStorage.getItem('CONVERSOR_GOOGLE_ID_TOKEN') || '').trim();
     if (tk && tk.split('.').length === 3) {
@@ -253,7 +264,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v63.0 Pro</h1>
+  <h1>Conversor de Faturas v64.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <div id="auth-user-pill" style="display:none;margin-top:8px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
     <span id="auth-user-email"></span>
@@ -639,7 +650,8 @@ const GAS_WEBAPP_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyfDGv02
               action: act,
               args: args,
               token: getApiToken(),
-              idToken: (localStorage.getItem('CONVERSOR_GOOGLE_ID_TOKEN') || '').trim()
+              idToken: (localStorage.getItem('CONVERSOR_GOOGLE_ID_TOKEN') || '').trim(),
+              sessionToken: (localStorage.getItem('CONVERSOR_SESSION_TOKEN') || '').trim()
             })
           })
           .then(function(resp) {
@@ -2990,6 +3002,14 @@ function _decodificarJwtPayload(jwt){
 }
 
 function _obterTokenGoogleValido(){
+  var st = (localStorage.getItem('CONVERSOR_SESSION_TOKEN') || '').trim();
+  if (st && st.split('.').length === 2){
+    var sInfo = _decodificarJwtPayload('x.' + st.split('.')[0] + '.x');
+    if (sInfo && sInfo.email && String(sInfo.email).toLowerCase() === EMAIL_AUTORIZADO_LOCAL &&
+        sInfo.exp && Number(sInfo.exp) > Math.floor(Date.now()/1000) + 60){
+      return { token: st, email: String(sInfo.email).toLowerCase(), exp: Number(sInfo.exp), isSession30d: true };
+    }
+  }
   var tk = (localStorage.getItem('CONVERSOR_GOOGLE_ID_TOKEN') || '').trim();
   if (!tk) return null;
   var info = _decodificarJwtPayload(tk);
@@ -2997,6 +3017,17 @@ function _obterTokenGoogleValido(){
   if (String(info.email).toLowerCase() !== EMAIL_AUTORIZADO_LOCAL) return null;
   if (info.exp && Number(info.exp) <= Math.floor(Date.now() / 1000) + 30) return null;
   return { token: tk, email: String(info.email).toLowerCase(), exp: Number(info.exp || 0) };
+}
+
+function _renovarSessao30DiasSePossivel(idToken){
+  if (!idToken || !window.__MODO_GITHUB_PAGES__) return;
+  try {
+    google.script.run.withSuccessHandler(function(r){
+      if (r && r.ok && r.sessionToken){
+        localStorage.setItem('CONVERSOR_SESSION_TOKEN', r.sessionToken);
+      }
+    }).trocarGooglePorSessao(idToken);
+  } catch(e){}
 }
 
 function _desbloquearAppComGoogle(email){
@@ -3018,6 +3049,7 @@ function _desbloquearAppComGoogle(email){
 
 window.onGoogleAuthRequired = function(msg){
   localStorage.removeItem('CONVERSOR_GOOGLE_ID_TOKEN');
+  localStorage.removeItem('CONVERSOR_SESSION_TOKEN');
   document.documentElement.classList.remove('auth-ok');
   var lock = document.getElementById('auth-lock-screen');
   if (lock) lock.style.display = 'flex';
@@ -3032,6 +3064,7 @@ window.onGoogleAuthRequired = function(msg){
 
 function terminarSessaoGoogle(){
   localStorage.removeItem('CONVERSOR_GOOGLE_ID_TOKEN');
+  localStorage.removeItem('CONVERSOR_SESSION_TOKEN');
   document.documentElement.classList.remove('auth-ok');
   try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch(e){}
   location.reload();
@@ -3081,7 +3114,8 @@ function _renderBotaoGoogleSignIn(clientId, tentativas){
         return;
       }
       localStorage.setItem('CONVERSOR_GOOGLE_ID_TOKEN', cred);
-      if (st){ st.style.color = '#059669'; st.textContent = '✓ Sessão iniciada como ' + email; }
+      _renovarSessao30DiasSePossivel(cred);
+      if (st){ st.style.color = '#059669'; st.textContent = '✓ Sessão iniciada!'; }
       _desbloquearAppComGoogle(email);
     },
     auto_select: true
@@ -3138,6 +3172,7 @@ window.onload = function(){
 
   var sess = _obterTokenGoogleValido();
   if (sess){
+    if (!sess.isSession30d) _renovarSessao30DiasSePossivel(sess.token);
     _desbloquearAppComGoogle(sess.email);
     return;
   }
