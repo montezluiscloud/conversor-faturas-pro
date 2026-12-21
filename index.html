@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v59.0</title>
+<title>Conversor de Faturas Pro v60.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -13,7 +13,7 @@
 <style>
 :root{--primary:#0f172a;--accent:#2563eb;--success:#059669;--success-bg:#d1fae5;--warn:#d97706;--warn-bg:#fef3c7;--error:#dc2626;--error-bg:#fee2e2;--bg:#f1f5f9;--card:#ffffff;--text:#0f172a;--muted:#64748b;--border:#cbd5e1}
 *{box-sizing:border-box}
-body{font-family:Inter,-apple-system,Segoe UI,Roboto,sans-serif;max-width:1440px;margin:0 auto;padding:16px 22px 135px;color:var(--text);background:linear-gradient(180deg,#e2e8f0 0%,#f1f5f9 220px,#f8fafc 100%);min-height:100vh;line-height:1.55;transition:margin-left .2s ease}
+body{font-family:Inter,-apple-system,Segoe UI,Roboto,sans-serif;max-width:1600px;width:100%;margin:0 auto;padding:16px 22px 135px;color:var(--text);background:linear-gradient(180deg,#e2e8f0 0%,#f1f5f9 220px,#f8fafc 100%);min-height:100vh;line-height:1.55;transition:margin-left .2s ease}
 body.split-open{max-width:none;margin-left:44vw;padding-left:16px;padding-right:18px}
 .top-search-bar{position:sticky;top:8px;z-index:200;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border:1px solid #cbd5e1;border-radius:16px;padding:10px 14px;margin-bottom:18px;box-shadow:0 10px 28px rgba(15,23,42,.10)}
 .top-search-input{flex:1;min-width:200px;padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;background:#f8fafc;transition:border-color .15s,box-shadow .15s}
@@ -73,11 +73,11 @@ input.pu-input{width:96px;padding:7px 8px;border:1px solid #bbf7d0;border-radius
 .filter-bar{display:flex;gap:8px;margin:12px 0 16px;flex-wrap:wrap;align-items:center}
 .filter-btn{background:#eef2f7;padding:8px 14px;font-size:13px;border-radius:999px;font-weight:600}
 .filter-btn.active{background:var(--primary);color:#fff}
-.card-lote{border:1px solid #cbd5e1;border-left:6px solid #10b981;border-radius:16px;padding:0;margin-bottom:26px;background:var(--card);overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.07);transition:box-shadow .18s}
+.card-lote{border:1px solid #cbd5e1;border-left:6px solid #10b981;border-radius:16px;padding:0;margin-bottom:26px;background:var(--card);overflow:visible;box-shadow:0 8px 24px rgba(15,23,42,.07);transition:box-shadow .18s}
 .card-lote:hover{box-shadow:0 12px 30px rgba(15,23,42,.11)}
 .card-lote.tem-problemas{border-left-color:#f59e0b}
 .card-lote.eh-nc{border-left-color:#7c3aed}
-.fatura-header-band{background:linear-gradient(90deg,#f8fafc 0%,#eff6ff 100%);border-bottom:1px solid #e2e8f0;padding:14px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.fatura-header-band{background:linear-gradient(90deg,#f8fafc 0%,#eff6ff 100%);border-bottom:1px solid #e2e8f0;border-radius:14px 14px 0 0;padding:14px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .card-lote.tem-problemas .fatura-header-band{background:linear-gradient(90deg,#fffbeb 0%,#fef3c7 100%);border-bottom-color:#fde68a}
 .card-lote.eh-nc .fatura-header-band{background:linear-gradient(90deg,#f5f3ff 0%,#ede9fe 100%);border-bottom-color:#ddd6fe}
 .card-lote-body{padding:14px 18px 18px;overflow-x:auto}
@@ -94,8 +94,8 @@ input.pu-input{width:96px;padding:7px 8px;border:1px solid #bbf7d0;border-radius
 tbody tr:nth-child(even){background:#f8fafc}
 tbody tr:hover{background:#eff6ff !important;transition:background .12s}
 tbody tr[data-troca="1"]{background:#fffbeb !important;border-left:4px solid #f59e0b}
-.prod-input-wrap{display:flex;gap:5px;align-items:center}
-.prod-input-wrap input.prod{flex:1;min-width:210px}
+.prod-input-wrap{display:flex;gap:5px;align-items:center;width:100%}
+.prod-input-wrap input.prod{flex:1;min-width:0;width:100%}
 .btn-lista-forn{padding:7px 9px !important;font-size:13px !important;border-radius:8px !important;background:#f1f5f9 !important;color:#0f172a !important;border:1px solid #cbd5e1 !important;flex-shrink:0}
 .btn-lista-forn:hover{background:#e0e7ff !important;border-color:#6366f1 !important;color:#4338ca !important}
 .novo-artigo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
@@ -116,25 +116,30 @@ tbody tr[data-troca="1"]{background:#fffbeb !important;border-left:4px solid #f5
 .nota-sheet-box{font-size:12px;font-weight:700;color:#991b1b;background:#fee2e2;border:1px solid #fca5a5;padding:6px 10px;border-radius:6px;margin-top:6px}
 .outro-forn-box{font-size:11px;font-weight:700;color:#c2410c;background:#ffedd5;border:1px solid #fdba74;padding:5px 8px;border-radius:6px;margin-top:5px}
 .peso-warn-box{font-size:11px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;padding:5px 8px;border-radius:6px;margin-top:5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;min-width:1180px}
-thead th{background:#f8fafc;color:#475569;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid #cbd5e1}
-td,th{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13.5px;table-layout:fixed;min-width:0}
+thead th{background:#f8fafc;color:#475569;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid #cbd5e1}
+td,th{padding:10px 7px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;word-wrap:break-word}
 th{font-size:11px;text-transform:uppercase;color:var(--muted)}
 tr.row-highlight{outline:2px solid var(--accent);background:#eff6ff !important}
-input.prod,input.qtd,input.desc,input.cod-input{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fafafa;transition:border-color .15s,background .15s}
+input.prod,input.qtd,input.desc,input.cod-input{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fafafa;transition:border-color .15s,background .15s}
 input.cell-err{border:2px solid #ef4444 !important;background:#fef2f2 !important;color:#991b1b !important}
 input.cell-warn{border:2px solid #f59e0b !important;background:#fffbeb !important;color:#92400e !important}
-input.qtd,input.desc{width:82px}
-input.cod-input{width:110px;font-family:monospace;font-weight:600;background:#f1f5f9;color:#334155}
+input.qtd,input.desc{width:100%;max-width:74px;text-align:center}
+input.cod-input{width:100%;max-width:102px;font-family:monospace;font-weight:600;background:#f1f5f9;color:#334155;text-align:center}
+.estado-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+@media (max-width: 1020px){
+  .card-lote-body{overflow-x:auto}
+  table{min-width:940px}
+}
 input.fatura-num-input{padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-weight:700;width:155px;background:#f8fafc;color:var(--text)}
 details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10px}
 .banner-warn{padding:12px 16px;background:var(--warn-bg);color:#92400e;border-radius:12px;margin:8px 0 12px;font-size:14px}
 .banner-error{padding:12px 16px;background:var(--error-bg);color:#991b1b;border-radius:12px;margin:8px 0 12px;font-size:14px}
 .banner-info{padding:12px 16px;background:#dbeafe;color:#1e40af;border-radius:12px;margin:8px 0 12px;font-size:13px}
-.autocomplete-container{position:relative}
-.autocomplete-items{position:absolute;border:1px solid var(--border);z-index:99;top:100%;left:0;right:0;background:#fff;max-height:320px;overflow-y:auto;border-radius:0 0 8px 8px;display:none;box-shadow:0 8px 16px rgba(0,0,0,.08)}
-.autocomplete-items>div{padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px}
-.autocomplete-items>div:hover{background:#f1f5f9}
+.autocomplete-container{position:relative;width:100%}
+.autocomplete-items{position:absolute;border:1px solid #94a3b8;z-index:500;top:100%;left:0;right:0;background:#fff;max-height:300px;overflow-y:auto;border-radius:0 0 10px 10px;display:none;box-shadow:0 12px 28px rgba(15,23,42,.18);text-align:left}
+.autocomplete-items>div{padding:9px 12px;cursor:pointer;border-bottom:1px solid #e2e8f0;font-size:12.5px;text-align:left}
+.autocomplete-items>div:hover{background:#eff6ff;color:#1d4ed8}
 .preco-display{display:inline-block;padding:8px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;color:#166534;font-weight:600;font-size:13px;white-space:nowrap}
 .barcode-pill{display:inline-block;padding:6px 10px;background:#1e293b;color:#f1f5f9;border-radius:6px;font-family:monospace;font-size:12px;cursor:pointer;white-space:nowrap}
 .barcode-pill.empty{background:#f1f5f9;color:#94a3b8}
@@ -225,7 +230,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v59.0 Pro</h1>
+  <h1>Conversor de Faturas v60.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <div id="auth-user-pill" style="display:none;margin-top:6px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;display:none;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
     <span id="auth-user-email"></span>
@@ -237,7 +242,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 <div id="auth-lock-screen" style="display:flex;position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0f172a 100%);align-items:center;justify-content:center;padding:20px">
   <div style="background:#ffffff;max-width:480px;width:100%;border-radius:20px;padding:28px 26px;box-shadow:0 25px 60px rgba(0,0,0,.45);text-align:center;color:#0f172a">
     <div style="font-size:38px;margin-bottom:6px">🔐</div>
-    <h2 style="margin:0;font-size:22px;font-weight:800">Conversor de Faturas v59.0 Pro</h2>
+    <h2 style="margin:0;font-size:22px;font-weight:800">Conversor de Faturas v60.0 Pro</h2>
     <div style="font-size:13px;color:#64748b;margin-top:4px">Acesso privado e protegido · Conta autorizada apenas</div>
     <div style="margin:12px auto 16px;padding:6px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;font-size:12px;font-weight:700;color:#1d4ed8;width:fit-content">
       montez.luis.gasparnovo@gmail.com
@@ -1087,7 +1092,9 @@ function _htmlTabelaLupa(lista){
 }
 
 function renderAutocomplete(input,matches,msg,offset){
-  var c = input.nextElementSibling; if (!c) return;
+  var container = input.closest('.autocomplete-container');
+  var c = container ? container.querySelector('.autocomplete-items') : null;
+  if (!c) return;
   var start = offset||0;
   if (start===0) c.innerHTML = '';
   if (!matches||!matches.length){
@@ -1122,7 +1129,9 @@ function renderAutocomplete(input,matches,msg,offset){
 }
 function filterAutocomplete(input){
   if (input.getAttribute('data-selecting')==='1') return;
-  var raw = (input.value||'').trim(), c = input.nextElementSibling;
+  var raw = (input.value||'').trim();
+  var container = input.closest('.autocomplete-container');
+  var c = container ? container.querySelector('.autocomplete-items') : null;
   if (!c) return;
   if (raw.length<2){ c.style.display='none'; c.innerHTML=''; return; }
   var forn = (input.getAttribute('data-fornecedor')||'').trim();
@@ -2441,7 +2450,7 @@ function processarResultadosLoteReal(resultados){
     var btnJuntar = idx > 0 ? ' <button type="button" class="btn-mini" onclick="juntarFaturaAcima(this,'+idx+')" title="Se esta imagem é a página 2 da fatura acima, clica para saírem no mesmo TXT">🔗 Juntar à fatura acima</button>' : '';
     var btnNovoArtForn = ' <button type="button" class="btn-mini-green" onclick="abrirModalNovoArtigo(\''+escAttr(res.fornecedor||'')+'\')" title="Adicionar novo artigo diretamente neste fornecedor">➕ Novo Artigo</button>';
 
-    htmlCards += '<div id="fat-card-'+idx+'" class="card-lote'+(temP?' tem-problemas':'')+(res.ehNotaCredito?' eh-nc':'')+'" data-status="'+(temP?'problemas':'ok')+'" data-idx="'+idx+'" data-fornecedor="'+escAttr(res.fornecedor||'')+'" data-total-fatura="'+(v.totalFatura!=null?v.totalFatura:'')+'"><div class="fatura-header-band"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="checkbox" class="check-fatura" checked data-idx="'+idx+'" onchange="atualizarPreviewsTxt()" style="width:18px;height:18px;cursor:pointer"><span class="fatura-num-badge">#'+(idx+1)+'</span><span class="forn-title-pill forn-label">'+escHtml(res.fornecedor||'Fornecedor não detetado')+'</span><input class="fatura-num-input" value="'+escAttr(res.fatura)+'" oninput="alterarNumeroFaturaCard(this,'+idx+')" title="Podes editar o nº da fatura">'+badgeUnidas+btnVerImg+btnJuntar+btnNovoArtForn+infoExtra+'</div><div style="display:flex;gap:6px;align-items:center"><span class="badge ok">✓ '+cOk+' ok</span>'+(cW?'<span class="badge warn">~ '+cW+' aprox.</span>':'')+(cE?'<span class="badge err">✕ '+cE+' falha(s)</span>':'')+'</div></div><div class="card-lote-body">'+totaisHtml+cardAvisosHtml+'<details'+(temP?' open':'')+'><summary>Ver/editar linhas ('+res.linhas.length+')</summary><table><thead><tr><th>Produto</th><th>Cód. Barras</th><th>Qtd</th><th>Desconto %</th><th>Preço Unit.</th><th>Código Interno</th><th>Estado</th></tr></thead><tbody>';
+    htmlCards += '<div id="fat-card-'+idx+'" class="card-lote'+(temP?' tem-problemas':'')+(res.ehNotaCredito?' eh-nc':'')+'" data-status="'+(temP?'problemas':'ok')+'" data-idx="'+idx+'" data-fornecedor="'+escAttr(res.fornecedor||'')+'" data-total-fatura="'+(v.totalFatura!=null?v.totalFatura:'')+'"><div class="fatura-header-band"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="checkbox" class="check-fatura" checked data-idx="'+idx+'" onchange="atualizarPreviewsTxt()" style="width:18px;height:18px;cursor:pointer"><span class="fatura-num-badge">#'+(idx+1)+'</span><span class="forn-title-pill forn-label">'+escHtml(res.fornecedor||'Fornecedor não detetado')+'</span><input class="fatura-num-input" value="'+escAttr(res.fatura)+'" oninput="alterarNumeroFaturaCard(this,'+idx+')" title="Podes editar o nº da fatura">'+badgeUnidas+btnVerImg+btnJuntar+btnNovoArtForn+infoExtra+'</div><div style="display:flex;gap:6px;align-items:center"><span class="badge ok">✓ '+cOk+' ok</span>'+(cW?'<span class="badge warn">~ '+cW+' aprox.</span>':'')+(cE?'<span class="badge err">✕ '+cE+' falha(s)</span>':'')+'</div></div><div class="card-lote-body">'+totaisHtml+cardAvisosHtml+'<details'+(temP?' open':'')+'><summary>Ver/editar linhas ('+res.linhas.length+')</summary><table><colgroup><col><col style="width:98px"><col style="width:76px"><col style="width:72px"><col style="width:92px"><col style="width:108px"><col style="width:185px"></colgroup><thead><tr><th>Produto</th><th>Cód. Barras</th><th>Qtd</th><th>Desc %</th><th>Preço Unit.</th><th>Cód. Interno</th><th>Estado</th></tr></thead><tbody>';
 
     res.linhas.forEach(function(l){
       var prodCls = l.metodo==='nao-encontrado' ? ' cell-err' : ((l.metodo==='nome-fuzzy'||l.metodo==='nome-ambiguo'||l.outroFornecedor) ? ' cell-warn' : '');
