@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v61.0</title>
+<title>Conversor de Faturas Pro v62.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -253,7 +253,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v61.0 Pro</h1>
+  <h1>Conversor de Faturas v62.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <div id="auth-user-pill" style="display:none;margin-top:8px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
     <span id="auth-user-email"></span>
@@ -300,6 +300,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
   <button id="btn-gerir-sheets" class="btn-util" type="button" style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border-color:#0f766e" onclick="abrirModalGerirSheets()">⚙️ Gerir Catálogo (Sheets)</button>
   <button id="btn-atualizar" class="btn-util" type="button" onclick="atualizarProdutosERegras(true)">🔄 Atualizar Produtos</button>
   <button id="btn-diag" class="btn-util" type="button" onclick="testarLigacao()">🔍 Testar ligação</button>
+  <button id="btn-logs" class="btn-util" type="button" onclick="abrirModalLogs()">📋 Logs (<span id="logs-count-badge">0</span>)</button>
   <button id="btn-sheet" class="btn-util" type="button" onclick="window.open('https://docs.google.com/spreadsheets/d/1lYV2GBew1sOneJxZUjp3vXi_4TNU6f_G3csbpejyjhs/edit','_blank')">📊 Abrir Sheet</button>
   <button id="btn-instalar-pwa" class="btn-util" type="button" style="display:none;background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;border-color:#1d4ed8" onclick="instalarAppWindows()">💻 Instalar App no Windows</button>
   <button id="btn-limpar" class="btn-util" type="button" onclick="limparTudo()">🧹 Limpar Tudo</button>
@@ -487,6 +488,29 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
         <tbody id="ef-tbody"></tbody>
       </table>
     </div>
+  </div>
+</div>
+
+<!-- MODAL: REGISTO COMPLETO DE LOGS E DIAGNÓSTICO (v62.0) -->
+<div id="modal-logs" class="modal-overlay">
+  <div class="modal-content" style="max-width:980px;max-height:90vh">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;flex-wrap:wrap">
+      <div>
+        <h2 style="margin:0;font-size:20px">📋 Registo Detalhado de Logs & Erros</h2>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">Regista automaticamente todos os processos, modelos IA usados, tempos, falhas e avisos para poderes copiar e analisar.</div>
+      </div>
+      <button type="button" class="btn-secondary" style="padding:8px 12px" onclick="fecharModalLogs()">✕ Fechar</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="filter-btn active" id="logs-flt-all" onclick="renderLogsModal('ALL')">Tudo</button>
+      <button type="button" class="filter-btn" id="logs-flt-err" onclick="renderLogsModal('ERR')">Só Erros / Avisos</button>
+      <button type="button" class="filter-btn" id="logs-flt-ok" onclick="renderLogsModal('OK')">Só Leituras OK</button>
+      <div style="flex:1"></div>
+      <button type="button" class="btn-primary" style="background:linear-gradient(135deg,#059669,#10b981);padding:8px 14px;font-size:13px" onclick="copiarTodosLogs()">📋 Copiar Logs para Colar</button>
+      <button type="button" class="btn-secondary" style="padding:8px 12px;font-size:13px" onclick="limparLogsApp()">🧹 Limpar</button>
+    </div>
+    <div id="logs-copy-status" style="font-size:12px;font-weight:600;margin-top:8px;color:var(--muted)"></div>
+    <textarea id="logs-textarea" readonly style="width:100%;height:48vh;margin-top:8px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#0f172a;color:#e2e8f0;font-family:monospace;font-size:12px;line-height:1.5;resize:vertical"></textarea>
   </div>
 </div>
 
@@ -2271,8 +2295,10 @@ function apagarSelecionadosDrive(){
 
 // ============ RESULTADOS ============
 function processarResultadosLote(resultados){
+  registrarResumoLogsLote(resultados);
   try { processarResultadosLoteReal(resultados); }
   catch(e){
+    registrarLog('ERR', 'UI', 'Erro a desenhar resultados: ' + (e && e.message ? e.message : e));
     pararLoading();
     var el = document.getElementById('tabela');
     if (el) el.innerHTML = '<div class="banner-error">⚠ ERRO A DESENHAR RESULTADOS: '+escHtml(e.message)+'</div>';
@@ -3637,6 +3663,111 @@ function selecionarProdutoListaForn(p){
       }
     }).memorizarAssociacaoManual(_efFornecedor, orig, p.designacao, p.codigoInterno || '', barOrig);
   }
+}
+
+// ============ SISTEMA DE LOGS E TELEMETRIA COPIÁVEL (v62.0) ============
+window._appLogs = [];
+function registrarLog(nivel, origem, msg, detalhe){
+  try {
+    var now = new Date();
+    var hora = now.toTimeString().slice(0, 8);
+    window._appLogs.push({
+      hora: hora,
+      nivel: nivel || 'INFO',
+      origem: origem || 'APP',
+      msg: String(msg || ''),
+      detalhe: detalhe || ''
+    });
+    if (window._appLogs.length > 400) window._appLogs.shift();
+    var bdg = document.getElementById('logs-count-badge');
+    var btn = document.getElementById('btn-logs');
+    if (bdg) bdg.textContent = String(window._appLogs.length);
+    var nErr = window._appLogs.filter(function(x){ return x.nivel === 'ERR' || x.nivel === 'WARN'; }).length;
+    if (btn && nErr > 0){
+      btn.style.borderColor = '#f59e0b';
+      btn.style.background = '#fffbeb';
+      btn.style.color = '#92400e';
+    }
+  } catch(e){}
+}
+
+function registrarResumoLogsLote(resultados){
+  if (!Array.isArray(resultados)) return;
+  resultados.forEach(function(r, i){
+    if (!r) return;
+    if (!r.ok){
+      registrarLog('ERR', r.ficheiro || ('Pág. ' + (i+1)), r.erro || 'Falha desconhecida');
+      return;
+    }
+    var tr = r._traceLog || {};
+    var tm = r._tempos || {};
+    var modelo = tr.modeloIA || (r._hibrido ? 'Híbrido' : 'IA');
+    var info = '[' + (r.fornecedor || '?') + ' | ' + (r.fatura || '?') + '] ' +
+      'Modelo: ' + modelo +
+      ' | NIF: ' + (r.nifFornecedor || '-') +
+      ' | Tempo: ' + ((tm.totalMs||0)/1000).toFixed(1) + 's (IA: ' + ((tm.iaMs||0)/1000).toFixed(1) + 's)' +
+      ' | Linhas: ' + ((r.linhas||[]).length);
+    if (tr.naoEncontrados && tr.naoEncontrados.length){
+      info += ' | Sem match (' + tr.naoEncontrados.length + '): ' + tr.naoEncontrados.join('; ');
+    }
+    if (tr.problemasMath && tr.problemasMath.length){
+      info += ' | Alertas Math: ' + tr.problemasMath.map(function(p){ return p.detalhe || p.tipo; }).join('; ');
+    }
+    var nivel = ((tr.naoEncontrados && tr.naoEncontrados.length) || (tr.problemasMath && tr.problemasMath.length)) ? 'WARN' : 'OK';
+    registrarLog(nivel, r._ficheiroOrigem || ('Fatura #' + (i+1)), info);
+  });
+}
+
+window.addEventListener('error', function(ev){
+  registrarLog('ERR', 'JS', (ev && ev.message) || 'Erro JavaScript', ev && ev.filename ? (ev.filename + ':' + ev.lineno) : '');
+});
+window.addEventListener('unhandledrejection', function(ev){
+  registrarLog('ERR', 'PROMISE', (ev && ev.reason && ev.reason.message) || String(ev && ev.reason || 'Promise rejeitada'));
+});
+
+function abrirModalLogs(){
+  renderLogsModal('ALL');
+  document.getElementById('modal-logs').style.display = 'flex';
+}
+function fecharModalLogs(){
+  document.getElementById('modal-logs').style.display = 'none';
+}
+function renderLogsModal(filtro){
+  ['logs-flt-all','logs-flt-err','logs-flt-ok'].forEach(function(id){
+    var el = document.getElementById(id); if (el) el.classList.remove('active');
+  });
+  var actId = filtro === 'ERR' ? 'logs-flt-err' : (filtro === 'OK' ? 'logs-flt-ok' : 'logs-flt-all');
+  var actEl = document.getElementById(actId); if (actEl) actEl.classList.add('active');
+
+  var lista = (window._appLogs || []).filter(function(x){
+    if (filtro === 'ERR') return x.nivel === 'ERR' || x.nivel === 'WARN';
+    if (filtro === 'OK') return x.nivel === 'OK';
+    return true;
+  });
+  var header = '=== LOGS CONVERSOR FATURAS PRO v62.0 | ' + new Date().toLocaleString('pt-PT') + ' | Registos: ' + lista.length + ' ===\n\n';
+  var body = lista.map(function(x){
+    return '[' + x.hora + '] [' + x.nivel + '] [' + x.origem + '] ' + x.msg + (x.detalhe ? ('\n    -> ' + x.detalhe) : '');
+  }).join('\n');
+  document.getElementById('logs-textarea').value = header + (body || '(Sem registos ainda — carrega faturas para registar automaticamente.)');
+  document.getElementById('logs-copy-status').textContent = lista.length + ' registo(s) visíveis.';
+}
+function copiarTodosLogs(){
+  var ta = document.getElementById('logs-textarea');
+  if (!ta) return;
+  ta.select();
+  navigator.clipboard.writeText(ta.value).then(function(){
+    var st = document.getElementById('logs-copy-status');
+    st.style.color = '#059669';
+    st.textContent = '✓ Logs copiados para a área de transferência! Podes colar diretamente no chat.';
+  }).catch(function(){
+    document.execCommand('copy');
+  });
+}
+function limparLogsApp(){
+  window._appLogs = [];
+  var bdg = document.getElementById('logs-count-badge'); if (bdg) bdg.textContent = '0';
+  var btn = document.getElementById('btn-logs'); if (btn){ btn.style.borderColor=''; btn.style.background=''; btn.style.color=''; }
+  renderLogsModal('ALL');
 }
 
 // drag&drop
