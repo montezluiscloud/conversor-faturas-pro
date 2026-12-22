@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v67.0</title>
+<title>Conversor de Faturas Pro v68.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -276,7 +276,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v67.0 Pro</h1>
+  <h1>Conversor de Faturas v68.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <div id="auth-user-pill" style="display:none;margin-top:8px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
     <span id="auth-user-email"></span>
@@ -391,7 +391,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
       </div>
       <div class="novo-artigo-field full">
         <label for="na-designacao">Designação do Artigo *</label>
-        <input id="na-designacao" type="text" placeholder="Ex.: DONUTS GLACE 4 PVR" oninput="this.value=this.value.toUpperCase()">
+        <input id="na-designacao" type="text" placeholder="Ex.: DONUTS GLACE 4 PVR" oninput="this.value=this.value.toUpperCase();verificarDuplicadoNovoArtigo()">
       </div>
       <div class="novo-artigo-field">
         <label for="na-codigo">Código Interno *</label>
@@ -535,6 +535,38 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
     </div>
     <div id="logs-copy-status" style="font-size:12px;font-weight:600;margin-top:8px;color:var(--muted)"></div>
     <textarea id="logs-textarea" readonly style="width:100%;height:48vh;margin-top:8px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#0f172a;color:#e2e8f0;font-family:monospace;font-size:12px;line-height:1.5;resize:vertical"></textarea>
+  </div>
+</div>
+
+<!-- MODAL RÁPIDO: ATUALIZAR CÓDIGO INTERNO / EAN DE PRODUTO EXISTENTE (v68.0) -->
+<div id="modal-atualizar-cod-ean" class="modal-overlay">
+  <div class="modal-content" style="max-width:520px">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px">
+      <div>
+        <h2 style="margin:0;font-size:18px">⚡ Atualizar Código / EAN na Sheet</h2>
+        <div id="ace-sub" style="font-size:12px;color:var(--muted);margin-top:2px">Mesmo produto com código novo do fabricante — atualiza na hora com data.</div>
+      </div>
+      <button type="button" class="btn-secondary" style="padding:6px 10px" onclick="fecharModalAtualizarCodEan()">✕</button>
+    </div>
+    <div class="novo-artigo-grid" style="margin-top:12px">
+      <div class="novo-artigo-field full">
+        <label>Artigo (Mesmo Nome na Sheet)</label>
+        <input id="ace-designacao" type="text" readonly style="background:#f1f5f9;font-weight:700">
+      </div>
+      <div class="novo-artigo-field">
+        <label for="ace-codigo">Código Interno</label>
+        <input id="ace-codigo" type="text" style="font-family:monospace;font-weight:700" oninput="this.value=this.value.toUpperCase()">
+      </div>
+      <div class="novo-artigo-field">
+        <label for="ace-barras">Código de Barras / EAN</label>
+        <input id="ace-barras" type="text" style="font-family:monospace;font-weight:700" oninput="this.value=this.value.toUpperCase()">
+      </div>
+    </div>
+    <div id="ace-status" style="font-size:12px;font-weight:600;margin-top:10px;min-height:18px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button type="button" class="btn-secondary" onclick="fecharModalAtualizarCodEan()">Cancelar</button>
+      <button id="ace-btn-save" type="button" class="btn-primary" style="background:linear-gradient(135deg,#059669,#10b981)" onclick="confirmarAtualizarCodEanModal()">✓ Atualizar na Sheet</button>
+    </div>
   </div>
 </div>
 
@@ -2541,6 +2573,9 @@ function processarResultadosLoteReal(resultados){
       if (l.alertaMath) prodCell += '<div class="peso-warn-box">🧮 '+escHtml(l.alertaMath)+'</div>';
       if (l.alertaPesoGramas) prodCell += '<div class="peso-warn-box">⚖️ Qtd ('+escHtml(l.qtd)+') parece estar em gramas! <button type="button" class="btn-mini-warn" onclick="corrigirPesoDiv1000(this)">÷ 1000 (kg)</button></div>';
       if (l.notaSheet) prodCell += '<div class="nota-sheet-box">⚠️ NOTA SHEET: '+escHtml(l.notaSheet)+'</div>';
+      if (l.alertaCodigoDiferente && res.fornecedorReconhecido && !ehExcel){
+        prodCell += '<div style="font-size:11px;font-weight:700;color:#1e3a8a;background:#dbeafe;border:1px solid #93c5fd;padding:6px 8px;border-radius:6px;margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>🔄 Mesmo artigo na Sheet com código diferente! Fatura: <b>'+escHtml(l.codigoFatura)+'</b> · Sheet EAN: <b>'+escHtml(l.codigoBarrasSheet||'—')+'</b></span><button type="button" class="btn-mini" style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="abrirModalAtualizarCodEan(this)">⚡ Atualizar Cód./EAN</button></div>';
+      }
       if (l.divergenciaIA){
         var dv = [];
         if (l.divergenciaIA.qtd) dv.push('Qtd: '+l.divergenciaIA.qtd.gemini+' vs '+l.divergenciaIA.qtd.groq);
@@ -2726,7 +2761,23 @@ function fecharModalNovoArtigo(){
   document.getElementById('modal-novo-artigo').style.display = 'none';
 }
 
-function guardarNovoArtigoModal(adicionarOutro){
+function verificarDuplicadoNovoArtigo(){
+  var forn = String(document.getElementById('na-fornecedor').value || '').trim();
+  var des = String(document.getElementById('na-designacao').value || '').trim().toUpperCase();
+  var st = document.getElementById('na-status');
+  if (!st || !forn || !des || !Array.isArray(_catalogoCompleto)){ if (st && st.dataset.dupHint==='1'){ st.textContent=''; st.dataset.dupHint=''; } return; }
+  var fn = normJS(forn), dn = normJS(des);
+  var ex = _catalogoCompleto.find(function(p){ return normJS(p.fornecedor||'') === fn && normJS(p.designacao||'') === dn; });
+  if (ex){
+    st.dataset.dupHint = '1';
+    st.style.color = '#b45309';
+    st.innerHTML = '⚠ Já existe <b>' + escHtml(ex.designacao) + '</b> neste fornecedor (Cód: <b>' + escHtml(ex.codigoInterno||'—') + '</b> · EAN: <b>' + escHtml(ex.codigoBarras||'—') + '</b>).';
+  } else if (st.dataset.dupHint === '1'){
+    st.textContent = ''; st.dataset.dupHint = '';
+  }
+}
+
+function guardarNovoArtigoModal(adicionarOutro, forcarNovo){
   var forn = String(document.getElementById('na-fornecedor').value || '').trim();
   var des  = String(document.getElementById('na-designacao').value || '').trim().toUpperCase();
   var cod  = String(document.getElementById('na-codigo').value || '').trim().toUpperCase();
@@ -2740,11 +2791,24 @@ function guardarNovoArtigoModal(adicionarOutro){
   }
   var b1 = document.getElementById('na-btn-guardar'), b2 = document.getElementById('na-btn-mais');
   b1.disabled = true; b2.disabled = true;
+  st.dataset.dupHint = '';
   st.style.color = 'var(--accent)';
   st.textContent = '⏳ A gravar na aba "' + forn + '" da Google Sheet…';
 
   google.script.run.withSuccessHandler(function(r){
     b1.disabled = false; b2.disabled = false;
+    if (r && r.conflitoNomeIgual){
+      var ex = r.existente || {};
+      st.style.color = '#92400e';
+      st.innerHTML = '<div style="background:#fef3c7;border:1px solid #fcd34d;padding:10px;border-radius:8px;margin-top:4px">' +
+        '<div><b>⚠ Artigo com o mesmo nome já existe em "' + escHtml(r.aba) + '"!</b></div>' +
+        '<div style="font-size:12px;margin:4px 0">Atual na Sheet → Cód. Interno: <b>' + escHtml(ex.codigoInterno||'—') + '</b> · EAN: <b>' + escHtml(ex.codigoBarras||'—') + '</b>' + (ex.ultimaAtualizacao ? (' · 🕒 ' + escHtml(ex.ultimaAtualizacao)) : '') + '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
+          '<button type="button" class="btn-mini-green" onclick="substituirArtigoConflitoModal(' + r.rowIndex + ')">🔄 Atualizar Cód. Interno e EAN na linha existente</button>' +
+          '<button type="button" class="btn-mini-warn" onclick="guardarNovoArtigoModal(' + (!!adicionarOutro) + ', true)">➕ Inserir mesmo assim como novo</button>' +
+        '</div></div>';
+      return;
+    }
     if (!r || !r.ok){
       st.style.color = 'var(--error)';
       st.textContent = '✕ Erro: ' + ((r && r.erro) || 'Falha ao gravar');
@@ -2757,7 +2821,7 @@ function guardarNovoArtigoModal(adicionarOutro){
 
     st.style.color = 'var(--success)';
     st.textContent = r.jaExistia
-      ? ('ℹ Este artigo já existia na aba "' + r.aba + '".')
+      ? ('ℹ Este artigo já existia exatamente igual na aba "' + r.aba + '".')
       : ('✓ Gravado em "' + r.aba + '": ' + des + ' [' + cod + ']' + (nota ? (' · ' + nota) : '') + '!');
     if (adicionarOutro){
       document.getElementById('na-designacao').value = '';
@@ -2772,7 +2836,32 @@ function guardarNovoArtigoModal(adicionarOutro){
     b1.disabled = false; b2.disabled = false;
     st.style.color = 'var(--error)';
     st.textContent = '✕ Erro de ligação: ' + (err && err.message ? err.message : err);
-  }).adicionarProdutoNaSheet(forn, des, cod, bar, nota);
+  }).adicionarProdutoNaSheet(forn, des, cod, bar, nota, !!forcarNovo);
+}
+
+function substituirArtigoConflitoModal(rowIndex){
+  var forn = String(document.getElementById('na-fornecedor').value || '').trim();
+  var des  = String(document.getElementById('na-designacao').value || '').trim().toUpperCase();
+  var cod  = String(document.getElementById('na-codigo').value || '').trim().toUpperCase();
+  var bar  = String(document.getElementById('na-barras').value || '').trim().toUpperCase();
+  var nota = String(document.getElementById('na-nota').value || '').trim().toUpperCase();
+  var st   = document.getElementById('na-status');
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A atualizar Código/EAN e data na linha existente…';
+  google.script.run.withSuccessHandler(function(r){
+    if (!r || !r.ok){
+      st.style.color = 'var(--error)';
+      st.textContent = '✕ ' + ((r && r.erro) || 'Falha ao atualizar');
+      return;
+    }
+    if (typeof atualizarProdutosERegras === 'function') atualizarProdutosERegras(false);
+    st.style.color = 'var(--success)';
+    st.textContent = '✓ Linha atualizada em "' + (r.aba || forn) + '": ' + des + ' [' + cod + ']' + (bar ? (' · EAN ' + bar) : '') + '!';
+    setTimeout(fecharModalNovoArtigo, 1000);
+  }).withFailureHandler(function(err){
+    st.style.color = 'var(--error)';
+    st.textContent = '✕ Erro: ' + (err && err.message ? err.message : err);
+  }).editarProdutoNaSheet(forn, rowIndex, des, cod, nota, bar);
 }
 
 // ============ GERAR LOTE / ZIP COM VERIFICAÇÃO INTELIGENTE ============
@@ -3524,7 +3613,7 @@ function removerLinhaGerirSheets(btn, rowIndex, nomeArtigo){
   }).removerProdutoNaSheet(forn, rowIndex);
 }
 
-function adicionarRapidoGerirSheets(){
+function adicionarRapidoGerirSheets(forcarNovo){
   var forn = _gsFornecedorAtual;
   var des = document.getElementById('gs-add-des').value.trim().toUpperCase();
   var cod = document.getElementById('gs-add-cod').value.trim().toUpperCase();
@@ -3542,6 +3631,14 @@ function adicionarRapidoGerirSheets(){
   st.textContent = '⏳ A adicionar artigo em "' + forn + '"…';
   google.script.run.withSuccessHandler(function(r){
     btn.disabled = false;
+    if (r && r.conflitoNomeIgual){
+      var ex = r.existente || {};
+      st.style.color = '#92400e';
+      st.innerHTML = '⚠ Já existe <b>' + escHtml(des) + '</b> (Cód: ' + escHtml(ex.codigoInterno||'—') + ' · EAN: ' + escHtml(ex.codigoBarras||'—') + '). ' +
+        '<button type="button" class="btn-mini-green" onclick="substituirConflitoGerirSheets(' + r.rowIndex + ')">🔄 Atualizar Cód./EAN existente</button> ' +
+        '<button type="button" class="btn-mini-warn" onclick="adicionarRapidoGerirSheets(true)">➕ Inserir como novo</button>';
+      return;
+    }
     if (!r || !r.ok){
       st.style.color = 'var(--error)';
       st.textContent = '✕ ' + ((r && r.erro) || 'Falha ao adicionar');
@@ -3557,7 +3654,27 @@ function adicionarRapidoGerirSheets(){
     btn.disabled = false;
     st.style.color = 'var(--error)';
     st.textContent = '✕ Erro: ' + (err && err.message ? err.message : err);
-  }).adicionarProdutoNaSheet(forn, des, cod, bar, nota);
+  }).adicionarProdutoNaSheet(forn, des, cod, bar, nota, !!forcarNovo);
+}
+
+function substituirConflitoGerirSheets(rowIndex){
+  var forn = _gsFornecedorAtual;
+  var des = document.getElementById('gs-add-des').value.trim().toUpperCase();
+  var cod = document.getElementById('gs-add-cod').value.trim().toUpperCase();
+  var nota = document.getElementById('gs-add-nota').value.trim().toUpperCase();
+  var bar = document.getElementById('gs-add-bar').value.trim().toUpperCase();
+  var st = document.getElementById('gs-status');
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A atualizar artigo existente…';
+  google.script.run.withSuccessHandler(function(r){
+    if (!r || !r.ok){ st.style.color='var(--error)'; st.textContent='✕ '+((r&&r.erro)||'Erro'); return; }
+    document.getElementById('gs-add-des').value = '';
+    document.getElementById('gs-add-cod').value = '';
+    document.getElementById('gs-add-nota').value = '';
+    document.getElementById('gs-add-bar').value = '';
+    if (typeof atualizarProdutosERegras === 'function') atualizarProdutosERegras(false);
+    carregarProdutosFornecedorGerir();
+  }).editarProdutoNaSheet(forn, rowIndex, des, cod, nota, bar);
 }
 
 function criarNovoFornecedorGerirSheets(){
@@ -3820,6 +3937,67 @@ function limparLogsApp(){
   var bdg = document.getElementById('logs-count-badge'); if (bdg) bdg.textContent = '0';
   var btn = document.getElementById('btn-logs'); if (btn){ btn.style.borderColor=''; btn.style.background=''; btn.style.color=''; }
   renderLogsModal('ALL');
+}
+
+// ============ ATUALIZAÇÃO RÁPIDA DE CÓDIGO/EAN POR NOME IGUAL (v68.0) ============
+var _aceLinhaTr = null;
+var _aceFornecedor = '';
+
+function abrirModalAtualizarCodEan(btn){
+  var tr = btn.closest('tr');
+  var card = btn.closest('.card-lote');
+  if (!tr || !card) return;
+  _aceLinhaTr = tr;
+  _aceFornecedor = card.getAttribute('data-fornecedor') || '';
+  var inpProd = tr.querySelector('input.prod');
+  var inpCod = tr.querySelector('input.cod-input');
+  var bOrig = tr.getAttribute('data-bar-orig') || '';
+
+  document.getElementById('ace-designacao').value = inpProd ? inpProd.value : '';
+  document.getElementById('ace-codigo').value = inpCod ? inpCod.value : '';
+  document.getElementById('ace-barras').value = bOrig;
+  document.getElementById('ace-sub').textContent = 'Fornecedor: ' + _aceFornecedor + ' — atualiza Código Interno / EAN e regista Última Atualização.';
+  document.getElementById('ace-status').textContent = '';
+  document.getElementById('modal-atualizar-cod-ean').style.display = 'flex';
+  setTimeout(function(){ document.getElementById('ace-barras').focus(); }, 50);
+}
+
+function fecharModalAtualizarCodEan(){
+  document.getElementById('modal-atualizar-cod-ean').style.display = 'none';
+}
+
+function confirmarAtualizarCodEanModal(){
+  var des = document.getElementById('ace-designacao').value.trim().toUpperCase();
+  var cod = document.getElementById('ace-codigo').value.trim().toUpperCase();
+  var bar = document.getElementById('ace-barras').value.trim().toUpperCase();
+  var st = document.getElementById('ace-status');
+  var btn = document.getElementById('ace-btn-save');
+  btn.disabled = true;
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A atualizar na Google Sheet…';
+
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled = false;
+    if (!r || !r.ok){
+      st.style.color = 'var(--error)';
+      st.textContent = '✕ ' + ((r && r.erro) || 'Falha ao atualizar');
+      return;
+    }
+    if (_aceLinhaTr){
+      var cEl = _aceLinhaTr.querySelector('.cod-input');
+      if (cEl && r.codigoInterno) cEl.value = r.codigoInterno;
+      var shB = _aceLinhaTr.querySelector('.barcode-sheet');
+      if (shB) shB.textContent = 'Sheet: ' + (r.codigoBarras || bar);
+    }
+    if (typeof atualizarProdutosERegras === 'function') atualizarProdutosERegras(false);
+    st.style.color = 'var(--success)';
+    st.textContent = '✓ Atualizado em "' + (r.aba || _aceFornecedor) + '" (' + (r.ultimaAtualizacao || 'agora') + ')!';
+    setTimeout(fecharModalAtualizarCodEan, 900);
+  }).withFailureHandler(function(err){
+    btn.disabled = false;
+    st.style.color = 'var(--error)';
+    st.textContent = '✕ Erro: ' + (err && err.message ? err.message : err);
+  }).atualizarCodigoOuEanPorNomeNaSheet(_aceFornecedor, des, cod, bar);
 }
 
 // drag&drop
