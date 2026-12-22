@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v69.0</title>
+<title>Conversor de Faturas Pro v71.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -276,7 +276,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v69.0 Pro</h1>
+  <h1>Conversor de Faturas v71.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <div id="auth-user-pill" style="display:none;margin-top:8px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
     <span id="auth-user-email"></span>
@@ -554,12 +554,14 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
         <input id="ace-designacao" type="text" style="font-weight:700" oninput="this.value=this.value.toUpperCase()">
       </div>
       <div class="novo-artigo-field">
-        <label for="ace-codigo">Código Interno</label>
+        <label for="ace-codigo">Código Interno (StoresAce)</label>
         <input id="ace-codigo" type="text" style="font-family:monospace;font-weight:700" oninput="this.value=this.value.toUpperCase()">
+        <div id="ace-hint-cod" style="font-size:11px;color:#64748b"></div>
       </div>
       <div class="novo-artigo-field">
-        <label for="ace-barras">Código de Barras / EAN</label>
+        <label for="ace-barras">Código de Barras / EAN (ou Ref. Fatura)</label>
         <input id="ace-barras" type="text" style="font-family:monospace;font-weight:700" oninput="this.value=this.value.toUpperCase()">
+        <div id="ace-hint-bar" style="font-size:11px;color:#64748b"></div>
       </div>
     </div>
     <div id="ace-status" style="font-size:12px;font-weight:600;margin-top:10px;min-height:18px"></div>
@@ -2578,7 +2580,15 @@ function processarResultadosLoteReal(resultados){
       if (l.alertaPesoGramas) prodCell += '<div class="peso-warn-box">⚖️ Qtd ('+escHtml(l.qtd)+') parece estar em gramas! <button type="button" class="btn-mini-warn" onclick="corrigirPesoDiv1000(this)">÷ 1000 (kg)</button></div>';
       if (l.notaSheet) prodCell += '<div class="nota-sheet-box">⚠️ NOTA SHEET: '+escHtml(l.notaSheet)+'</div>';
       if (l.alertaCodigoDiferente && res.fornecedorReconhecido && !ehExcel){
-        prodCell += '<div style="font-size:11px;font-weight:700;color:#1e3a8a;background:#dbeafe;border:1px solid #93c5fd;padding:6px 8px;border-radius:6px;margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>🔄 Mesmo artigo na Sheet com código diferente! Fatura: <b>'+escHtml(l.codigoFatura)+'</b> · Sheet EAN: <b>'+escHtml(l.codigoBarrasSheet||'—')+'</b></span><button type="button" class="btn-mini" style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="abrirModalAtualizarCodEan(this)">⚡ Atualizar Cód./EAN</button></div>';
+        var cfLimpo = String(l.codigoFatura || '').replace(/\s+/g, '');
+        var ehEanFat = /^\d{8,14}$/.test(cfLimpo);
+        var tipoFatLbl = ehEanFat ? 'EAN da Fatura' : 'Ref./Cód. na Fatura';
+        var difMsg = ehEanFat
+          ? (l.codigoBarrasSheet
+              ? ('🔄 <b>EAN diferente!</b> Fatura (EAN): <b>'+escHtml(l.codigoFatura)+'</b> · Na Sheet → Cód. Interno: <b>'+escHtml(l.codigoInterno||'—')+'</b> | EAN: <b>'+escHtml(l.codigoBarrasSheet)+'</b>')
+              : ('🆕 <b>Fatura trouxe EAN:</b> <b>'+escHtml(l.codigoFatura)+'</b> · Na Sheet → Cód. Interno: <b>'+escHtml(l.codigoInterno||'—')+'</b> | EAN: <b>(vazio)</b>'))
+          : ('🔄 <b>'+tipoFatLbl+':</b> <b>'+escHtml(l.codigoFatura)+'</b> · Na Sheet → Cód. Interno: <b>'+escHtml(l.codigoInterno||'—')+'</b> | Cód. Barras/EAN: <b>'+escHtml(l.codigoBarrasSheet||'—')+'</b>');
+        prodCell += '<div style="font-size:11px;font-weight:600;color:#1e3a8a;background:#dbeafe;border:1px solid #93c5fd;padding:6px 8px;border-radius:6px;margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>'+difMsg+'</span><button type="button" class="btn-mini" style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="abrirModalAtualizarCodEan(this)">⚡ Atualizar Cód./EAN</button></div>';
       }
       if (l.divergenciaIA){
         var dv = [];
@@ -3959,9 +3969,15 @@ function abrirModalAtualizarCodEan(btn){
   var bOrig = tr.getAttribute('data-bar-orig') || '';
 
   _aceDesignacaoOrig = inpProd ? inpProd.value.trim().toUpperCase() : '';
+  var codAtualVal = inpCod ? inpCod.value.trim() : '';
+  var shBarEl = tr.querySelector('.barcode-sheet');
+  var eanSheetAtual = shBarEl ? shBarEl.textContent.replace(/^Sheet:\s*/i, '').trim() : '';
   document.getElementById('ace-designacao').value = _aceDesignacaoOrig;
-  document.getElementById('ace-codigo').value = inpCod ? inpCod.value : '';
+  document.getElementById('ace-codigo').value = codAtualVal;
   document.getElementById('ace-barras').value = bOrig;
+  var hc = document.getElementById('ace-hint-cod'), hb = document.getElementById('ace-hint-bar');
+  if (hc) hc.textContent = 'Na Sheet atual: ' + (codAtualVal || '(vazio)');
+  if (hb) hb.textContent = 'Na fatura: ' + (bOrig || '—') + ' · Na Sheet: ' + (eanSheetAtual || '(vazio)');
   document.getElementById('ace-sub').textContent = 'Fornecedor: ' + _aceFornecedor + ' — substitui, altera, adiciona como novo ou apaga da Sheet.';
   document.getElementById('ace-status').textContent = '';
   document.getElementById('modal-atualizar-cod-ean').style.display = 'flex';

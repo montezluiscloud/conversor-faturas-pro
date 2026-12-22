@@ -1,4 +1,4 @@
-const CACHE_NAME = 'conversor-faturas-pro-v690';
+const CACHE_NAME = 'conversor-faturas-pro-v710';
 const APP_SHELL = [
   './',
   './index.html',
