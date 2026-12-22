@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v68.0</title>
+<title>Conversor de Faturas Pro v69.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -276,7 +276,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v68.0 Pro</h1>
+  <h1>Conversor de Faturas v69.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <div id="auth-user-pill" style="display:none;margin-top:8px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
     <span id="auth-user-email"></span>
@@ -538,20 +538,20 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
   </div>
 </div>
 
-<!-- MODAL RÁPIDO: ATUALIZAR CÓDIGO INTERNO / EAN DE PRODUTO EXISTENTE (v68.0) -->
+<!-- MODAL RÁPIDO: ALTERAR / SUBSTITUIR / ADICIONAR / APAGAR NA SHEET (v69.0) -->
 <div id="modal-atualizar-cod-ean" class="modal-overlay">
-  <div class="modal-content" style="max-width:520px">
+  <div class="modal-content" style="max-width:560px">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px">
       <div>
-        <h2 style="margin:0;font-size:18px">⚡ Atualizar Código / EAN na Sheet</h2>
-        <div id="ace-sub" style="font-size:12px;color:var(--muted);margin-top:2px">Mesmo produto com código novo do fabricante — atualiza na hora com data.</div>
+        <h2 style="margin:0;font-size:18px">⚡ Gerir Artigo na Sheet</h2>
+        <div id="ace-sub" style="font-size:12px;color:var(--muted);margin-top:2px">Altera, substitui, adiciona como novo ou apaga da folha do fornecedor.</div>
       </div>
       <button type="button" class="btn-secondary" style="padding:6px 10px" onclick="fecharModalAtualizarCodEan()">✕</button>
     </div>
     <div class="novo-artigo-grid" style="margin-top:12px">
       <div class="novo-artigo-field full">
-        <label>Artigo (Mesmo Nome na Sheet)</label>
-        <input id="ace-designacao" type="text" readonly style="background:#f1f5f9;font-weight:700">
+        <label for="ace-designacao">Designação do Artigo (editável)</label>
+        <input id="ace-designacao" type="text" style="font-weight:700" oninput="this.value=this.value.toUpperCase()">
       </div>
       <div class="novo-artigo-field">
         <label for="ace-codigo">Código Interno</label>
@@ -563,9 +563,13 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
       </div>
     </div>
     <div id="ace-status" style="font-size:12px;font-weight:600;margin-top:10px;min-height:18px"></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
-      <button type="button" class="btn-secondary" onclick="fecharModalAtualizarCodEan()">Cancelar</button>
-      <button id="ace-btn-save" type="button" class="btn-primary" style="background:linear-gradient(135deg,#059669,#10b981)" onclick="confirmarAtualizarCodEanModal()">✓ Atualizar na Sheet</button>
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center">
+      <button id="ace-btn-del" type="button" class="btn-mini-del" style="padding:8px 12px;font-size:12px;font-weight:700" onclick="apagarArtigoModalAce()">🗑 Apagar da Sheet</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn-secondary" style="padding:8px 12px;font-size:12px" onclick="fecharModalAtualizarCodEan()">Cancelar</button>
+        <button id="ace-btn-add" type="button" class="btn-mini-warn" style="padding:8px 12px;font-size:12px;font-weight:700" onclick="adicionarNovoModalAce()">➕ Adicionar Novo</button>
+        <button id="ace-btn-save" type="button" class="btn-primary" style="background:linear-gradient(135deg,#059669,#10b981);padding:8px 14px;font-size:12.5px" onclick="confirmarAtualizarCodEanModal()">✓ Substituir / Alterar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -682,7 +686,7 @@ const GAS_WEBAPP_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyfDGv02
             return;
           }
           var act = String(prop);
-          var timeoutMs = (act === 'processarFatura' || act === 'gerarZipLote' || act === 'atualizarDados') ? 110000 : ((act === 'diagnosticar' || act === 'verificarSaudeIAs') ? 65000 : 35000);
+          var timeoutMs = (act === 'processarFatura' || act === 'gerarZipLote' || act === 'atualizarDados') ? 110000 : ((act === 'diagnosticar' || act === 'verificarSaudeIAs' || act === 'atualizarCodigoOuEanPorNomeNaSheet' || act === 'editarProdutoNaSheet' || act === 'removerProdutoNaSheet' || act === 'apagarProdutoPorNomeNaSheet' || act === 'adicionarProdutoNaSheet') ? 65000 : 35000);
           var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
           var timerId = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs) : null;
           fetch(url, {
@@ -3942,6 +3946,7 @@ function limparLogsApp(){
 // ============ ATUALIZAÇÃO RÁPIDA DE CÓDIGO/EAN POR NOME IGUAL (v68.0) ============
 var _aceLinhaTr = null;
 var _aceFornecedor = '';
+var _aceDesignacaoOrig = '';
 
 function abrirModalAtualizarCodEan(btn){
   var tr = btn.closest('tr');
@@ -3953,10 +3958,11 @@ function abrirModalAtualizarCodEan(btn){
   var inpCod = tr.querySelector('input.cod-input');
   var bOrig = tr.getAttribute('data-bar-orig') || '';
 
-  document.getElementById('ace-designacao').value = inpProd ? inpProd.value : '';
+  _aceDesignacaoOrig = inpProd ? inpProd.value.trim().toUpperCase() : '';
+  document.getElementById('ace-designacao').value = _aceDesignacaoOrig;
   document.getElementById('ace-codigo').value = inpCod ? inpCod.value : '';
   document.getElementById('ace-barras').value = bOrig;
-  document.getElementById('ace-sub').textContent = 'Fornecedor: ' + _aceFornecedor + ' — atualiza Código Interno / EAN e regista Última Atualização.';
+  document.getElementById('ace-sub').textContent = 'Fornecedor: ' + _aceFornecedor + ' — substitui, altera, adiciona como novo ou apaga da Sheet.';
   document.getElementById('ace-status').textContent = '';
   document.getElementById('modal-atualizar-cod-ean').style.display = 'flex';
   setTimeout(function(){ document.getElementById('ace-barras').focus(); }, 50);
@@ -3966,24 +3972,31 @@ function fecharModalAtualizarCodEan(){
   document.getElementById('modal-atualizar-cod-ean').style.display = 'none';
 }
 
+function _setAceBtnsDisabled(dis){
+  ['ace-btn-save','ace-btn-add','ace-btn-del'].forEach(function(id){
+    var el = document.getElementById(id); if (el) el.disabled = !!dis;
+  });
+}
+
 function confirmarAtualizarCodEanModal(){
-  var des = document.getElementById('ace-designacao').value.trim().toUpperCase();
+  var desNova = document.getElementById('ace-designacao').value.trim().toUpperCase();
   var cod = document.getElementById('ace-codigo').value.trim().toUpperCase();
   var bar = document.getElementById('ace-barras').value.trim().toUpperCase();
   var st = document.getElementById('ace-status');
-  var btn = document.getElementById('ace-btn-save');
-  btn.disabled = true;
+  _setAceBtnsDisabled(true);
   st.style.color = 'var(--accent)';
-  st.textContent = '⏳ A atualizar na Google Sheet…';
+  st.textContent = '⏳ A substituir/alterar na Google Sheet…';
 
   google.script.run.withSuccessHandler(function(r){
-    btn.disabled = false;
+    _setAceBtnsDisabled(false);
     if (!r || !r.ok){
       st.style.color = 'var(--error)';
       st.textContent = '✕ ' + ((r && r.erro) || 'Falha ao atualizar');
       return;
     }
     if (_aceLinhaTr){
+      var pEl = _aceLinhaTr.querySelector('input.prod');
+      if (pEl && r.designacao) pEl.value = r.designacao;
       var cEl = _aceLinhaTr.querySelector('.cod-input');
       if (cEl && r.codigoInterno) cEl.value = r.codigoInterno;
       var shB = _aceLinhaTr.querySelector('.barcode-sheet');
@@ -3994,10 +4007,52 @@ function confirmarAtualizarCodEanModal(){
     st.textContent = '✓ Atualizado em "' + (r.aba || _aceFornecedor) + '" (' + (r.ultimaAtualizacao || 'agora') + ')!';
     setTimeout(fecharModalAtualizarCodEan, 900);
   }).withFailureHandler(function(err){
-    btn.disabled = false;
+    _setAceBtnsDisabled(false);
     st.style.color = 'var(--error)';
     st.textContent = '✕ Erro: ' + (err && err.message ? err.message : err);
-  }).atualizarCodigoOuEanPorNomeNaSheet(_aceFornecedor, des, cod, bar);
+  }).atualizarCodigoOuEanPorNomeNaSheet(_aceFornecedor, _aceDesignacaoOrig || desNova, cod, bar, desNova);
+}
+
+function adicionarNovoModalAce(){
+  var des = document.getElementById('ace-designacao').value.trim().toUpperCase();
+  var cod = document.getElementById('ace-codigo').value.trim().toUpperCase();
+  var bar = document.getElementById('ace-barras').value.trim().toUpperCase();
+  var st = document.getElementById('ace-status');
+  if (!des || !cod){ st.style.color='var(--error)'; st.textContent='⚠ Preenche Designação e Código Interno.'; return; }
+  _setAceBtnsDisabled(true);
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A adicionar como novo artigo…';
+  google.script.run.withSuccessHandler(function(r){
+    _setAceBtnsDisabled(false);
+    if (!r || !r.ok){ st.style.color='var(--error)'; st.textContent='✕ '+((r&&r.erro)||'Falha ao adicionar'); return; }
+    if (typeof atualizarProdutosERegras === 'function') atualizarProdutosERegras(false);
+    st.style.color = 'var(--success)';
+    st.textContent = '✓ Adicionado como novo em "' + (r.aba || _aceFornecedor) + '"!';
+    setTimeout(fecharModalAtualizarCodEan, 900);
+  }).withFailureHandler(function(err){
+    _setAceBtnsDisabled(false);
+    st.style.color='var(--error)'; st.textContent='✕ Erro: '+(err&&err.message?err.message:err);
+  }).adicionarProdutoNaSheet(_aceFornecedor, des, cod, bar, '', true);
+}
+
+function apagarArtigoModalAce(){
+  var desAlvo = _aceDesignacaoOrig || document.getElementById('ace-designacao').value.trim().toUpperCase();
+  if (!confirm('Apagar permanentemente "' + desAlvo + '" da folha "' + _aceFornecedor + '"?')) return;
+  var st = document.getElementById('ace-status');
+  _setAceBtnsDisabled(true);
+  st.style.color = 'var(--accent)';
+  st.textContent = '⏳ A apagar da Google Sheet…';
+  google.script.run.withSuccessHandler(function(r){
+    _setAceBtnsDisabled(false);
+    if (!r || !r.ok){ st.style.color='var(--error)'; st.textContent='✕ '+((r&&r.erro)||'Falha ao apagar'); return; }
+    if (typeof atualizarProdutosERegras === 'function') atualizarProdutosERegras(false);
+    st.style.color = 'var(--success)';
+    st.textContent = '✓ Artigo apagado de "' + (r.aba || _aceFornecedor) + '"!';
+    setTimeout(fecharModalAtualizarCodEan, 900);
+  }).withFailureHandler(function(err){
+    _setAceBtnsDisabled(false);
+    st.style.color='var(--error)'; st.textContent='✕ Erro: '+(err&&err.message?err.message:err);
+  }).apagarProdutoPorNomeNaSheet(_aceFornecedor, desAlvo);
 }
 
 // drag&drop
