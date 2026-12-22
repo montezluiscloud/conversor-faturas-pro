@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v71.0</title>
+<title>Conversor de Faturas Pro v72.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -215,8 +215,18 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 .split-controls{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
 .split-controls button{padding:5px 9px;font-size:12px;border-radius:6px;background:#334155;color:#f8fafc}
 .split-controls button:hover{background:#475569}
+.split-annot-bar{display:flex;align-items:center;gap:6px;padding:7px 12px;background:#0f172a;border-bottom:1px solid #334155;flex-wrap:wrap}
+.split-tool-btn{padding:5px 9px;font-size:12px;font-weight:700;border-radius:6px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;cursor:pointer}
+.split-tool-btn:hover{background:#334155}
+.split-tool-btn.active{background:#2563eb;color:#fff;border-color:#60a5fa}
+.split-color-dot{width:18px;height:18px;border-radius:999px;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0;transition:transform .12s ease,border-color .12s ease}
+.split-color-dot.active{border-color:#fff;transform:scale(1.18)}
 .split-stage{flex:1;overflow:auto;padding:12px;text-align:center;background:#020617}
-#split-img{display:block;margin:0 auto;border-radius:6px;cursor:zoom-in;transition:width .15s ease;background:#fff;max-width:none}
+.split-canvas-wrap{position:relative;display:inline-block;margin:0 auto;line-height:0;transition:width .15s ease;max-width:none}
+#split-img{display:block;width:100%;height:auto;border-radius:6px;cursor:zoom-in;background:#fff;user-select:none;-webkit-user-drag:none}
+#split-annot-canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;border-radius:6px}
+#split-annot-canvas.drawing{pointer-events:auto;touch-action:none;cursor:crosshair}
+#split-annot-canvas.note-mode{pointer-events:auto;touch-action:none;cursor:text}
 
 /* UNDO TOAST */
 #undo-toast{display:none;position:fixed;left:22px;bottom:22px;z-index:400;background:#0f172a;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 10px 26px rgba(15,23,42,.28);align-items:center;gap:12px;font-size:13px}
@@ -237,7 +247,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </style></head>
 <body>
 
-<!-- PAINEL LADO-A-LADO (VER FATURA ENQUANTO EDITA) -->
+<!-- PAINEL LADO-A-LADO (VER E ANOTAR FATURA ENQUANTO EDITA) -->
 <div id="split-viewer">
   <div class="split-bar">
     <span id="split-title" class="split-title">👁 Fatura Original</span>
@@ -256,8 +266,35 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
       <button type="button" style="background:#ef4444" onclick="fecharSplitViewer()">✕</button>
     </div>
   </div>
+  <div class="split-annot-bar">
+    <button type="button" id="split-tool-view" class="split-tool-btn active" onclick="selecionarFerramentaSplit('view')" title="Modo visualização e zoom">👁 Zoom</button>
+    <button type="button" id="split-tool-highlight" class="split-tool-btn" onclick="selecionarFerramentaSplit('highlight')" title="Sublinhar / marcador transparente">🖍 Sublinhar</button>
+    <button type="button" id="split-tool-pen" class="split-tool-btn" onclick="selecionarFerramentaSplit('pen')" title="Desenhar / riscar à mão livre">✏️ Caneta</button>
+    <button type="button" id="split-tool-note" class="split-tool-btn" onclick="selecionarFerramentaSplit('note')" title="Clica na fatura para escrever uma nota">📝 Nota</button>
+    <span style="display:inline-flex;align-items:center;gap:5px;margin:0 4px">
+      <button type="button" class="split-color-dot active" data-color="#facc15" style="background:#facc15" onclick="selecionarCorSplit('#facc15',this)" title="Amarelo"></button>
+      <button type="button" class="split-color-dot" data-color="#ef4444" style="background:#ef4444" onclick="selecionarCorSplit('#ef4444',this)" title="Vermelho"></button>
+      <button type="button" class="split-color-dot" data-color="#3b82f6" style="background:#3b82f6" onclick="selecionarCorSplit('#3b82f6',this)" title="Azul"></button>
+      <button type="button" class="split-color-dot" data-color="#22c55e" style="background:#22c55e" onclick="selecionarCorSplit('#22c55e',this)" title="Verde"></button>
+    </span>
+    <button type="button" class="split-tool-btn" onclick="desfazerAnotacaoSplit()" title="Desfazer última anotação">↩ Desfazer</button>
+    <button type="button" class="split-tool-btn" onclick="limparAnotacoesSplit()" title="Limpar anotações desta página">🗑 Limpar</button>
+    <button type="button" class="split-tool-btn" onclick="descarregarImagemAnotadaSplit()" title="Guardar imagem com anotações no PC">💾</button>
+    <button type="button" class="split-tool-btn" style="margin-left:auto;background:linear-gradient(135deg,#059669,#10b981);border-color:#34d399;color:#fff" onclick="abrirModalEmailFatura()" title="Enviar esta fatura (com as anotações) por email">📧 Enviar Email</button>
+  </div>
   <div class="split-stage">
-    <img id="split-img" alt="Fatura Original" onclick="alternarZoomRapido()">
+    <div id="split-canvas-wrap" class="split-canvas-wrap" style="width:100%">
+      <img id="split-img" alt="Fatura Original" onclick="alternarZoomRapido()">
+      <canvas id="split-annot-canvas"></canvas>
+    </div>
+  </div>
+  <div id="split-note-popover" style="display:none;position:fixed;z-index:420;background:#1e293b;border:1px solid #475569;border-radius:10px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.45);width:265px">
+    <div style="font-size:11.5px;font-weight:700;color:#cbd5e1;margin-bottom:6px">📝 Escrever nota na fatura</div>
+    <textarea id="split-note-input" rows="2" placeholder="Escreve aqui a nota ou observação..." style="width:100%;box-sizing:border-box;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#f8fafc;padding:6px 8px;font-size:12.5px;resize:vertical"></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:7px">
+      <button type="button" onclick="cancelarNotaSplit()" style="padding:4px 9px;font-size:11.5px;border-radius:6px;background:#334155;color:#e2e8f0">Cancelar</button>
+      <button type="button" onclick="confirmarNotaSplit()" style="padding:4px 10px;font-size:11.5px;font-weight:700;border-radius:6px;background:#2563eb;color:#fff">✓ Colocar</button>
+    </div>
   </div>
 </div>
 
@@ -276,7 +313,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v71.0 Pro</h1>
+  <h1>Conversor de Faturas v72.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <div id="auth-user-pill" style="display:none;margin-top:8px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
     <span id="auth-user-email"></span>
@@ -576,6 +613,49 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
   </div>
 </div>
 
+<!-- MODAL ENVIAR FATURA POR EMAIL (v72.0) -->
+<div id="modal-enviar-email" class="modal-overlay">
+  <div class="modal-content" style="max-width:560px">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px">
+      <div>
+        <h2 style="margin:0;font-size:18px">📧 Enviar Fatura por Email</h2>
+        <div id="email-modal-sub" style="font-size:12px;color:var(--muted);margin-top:2px">Envia a fatura com as tuas anotações, sublinhados e notas.</div>
+      </div>
+      <button type="button" class="btn-secondary" style="padding:6px 10px" onclick="fecharModalEmailFatura()">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+      <div class="novo-artigo-field">
+        <label for="email-para">Para (podes separar vários emails por vírgula)</label>
+        <input id="email-para" type="text" placeholder="ex: contabilista@empresa.pt, fornecedor@...">
+        <div id="email-recentes" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"></div>
+      </div>
+      <div class="novo-artigo-field">
+        <label for="email-assunto">Assunto</label>
+        <input id="email-assunto" type="text">
+      </div>
+      <div class="novo-artigo-field">
+        <label for="email-mensagem">Mensagem</label>
+        <textarea id="email-mensagem" rows="4" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:13px;resize:vertical"></textarea>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:12.5px">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">
+          <input id="email-anexar-todas" type="checkbox" checked>
+          <span id="email-anexar-label">📎 Anexar imagem da fatura com anotações</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input id="email-incluir-resumo" type="checkbox">
+          <span>📄 Incluir lista dos artigos extraídos no corpo do email</span>
+        </label>
+      </div>
+    </div>
+    <div id="email-status" style="font-size:12px;font-weight:600;margin-top:10px;min-height:18px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button type="button" class="btn-secondary" style="padding:8px 12px;font-size:12.5px" onclick="fecharModalEmailFatura()">Cancelar</button>
+      <button id="email-btn-enviar" type="button" class="btn-primary" style="background:linear-gradient(135deg,#059669,#10b981);padding:8px 16px;font-size:13px" onclick="confirmarEnviarEmailFatura()">📧 Enviar Email</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL DA LUPA DE CONSULTA -->
 <div id="modal-lupa" class="modal-overlay">
   <div class="modal-content" style="max-width:940px;max-height:88vh">
@@ -688,7 +768,7 @@ const GAS_WEBAPP_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyfDGv02
             return;
           }
           var act = String(prop);
-          var timeoutMs = (act === 'processarFatura' || act === 'gerarZipLote' || act === 'atualizarDados') ? 110000 : ((act === 'diagnosticar' || act === 'verificarSaudeIAs' || act === 'atualizarCodigoOuEanPorNomeNaSheet' || act === 'editarProdutoNaSheet' || act === 'removerProdutoNaSheet' || act === 'apagarProdutoPorNomeNaSheet' || act === 'adicionarProdutoNaSheet') ? 65000 : 35000);
+          var timeoutMs = (act === 'processarFatura' || act === 'gerarZipLote' || act === 'atualizarDados') ? 110000 : ((act === 'diagnosticar' || act === 'verificarSaudeIAs' || act === 'atualizarCodigoOuEanPorNomeNaSheet' || act === 'editarProdutoNaSheet' || act === 'removerProdutoNaSheet' || act === 'apagarProdutoPorNomeNaSheet' || act === 'adicionarProdutoNaSheet' || act === 'enviarFaturaPorEmail') ? 65000 : 35000);
           var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
           var timerId = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs) : null;
           fetch(url, {
@@ -2990,55 +3070,428 @@ function gerarLote(){
   }
 }
 
-// ============ VISUALIZADOR LADO-A-LADO (SPLIT VIEW) ============
+// ============ VISUALIZADOR LADO-A-LADO (SPLIT VIEW + ANOTAÇÕES + EMAIL) ============
 let _imgViewerLista = [], _imgViewerIdx = 0, _imgViewerZoom = 100, _imgViewerRot = 0;
+let _splitLoteIdx = -1, _splitTool = 'view', _splitColor = '#facc15';
+let _splitAnnotations = {}, _splitPageRotMap = {};
+let _splitDesenhando = false, _splitStrokeAtual = null, _splitNotaPos = null;
+
+function _splitAnnotKey(loteIdx, pagIdx, rot){
+  return loteIdx + '_' + pagIdx + '_' + (rot || 0);
+}
 
 function abrirSplitViewer(loteIdx){
   var item = loteAtual[loteIdx];
   if (!item || !item._imagens || !item._imagens.length) return;
+  _splitLoteIdx = loteIdx;
   _imgViewerLista = item._imagens;
   _imgViewerIdx = 0;
   _imgViewerZoom = 100;
-  _imgViewerRot = 0;
+  _imgViewerRot = _splitPageRotMap[loteIdx + '_0'] || 0;
   document.getElementById('split-title').textContent = '👁 ' + (item.fatura || 'Fatura Original') + (item.fornecedor ? ' (' + item.fornecedor + ')' : '');
+  selecionarFerramentaSplit('view');
   _atualizarSplitViewer();
   document.getElementById('split-viewer').classList.add('open');
   document.body.classList.add('split-open');
 }
 function fecharSplitViewer(){
+  cancelarNotaSplit();
   document.getElementById('split-viewer').classList.remove('open');
   document.body.classList.remove('split-open');
   document.getElementById('split-img').src = '';
 }
 function mudarPaginaImagem(delta){
   if (_imgViewerLista.length <= 1) return;
+  cancelarNotaSplit();
   _imgViewerIdx = (_imgViewerIdx + delta + _imgViewerLista.length) % _imgViewerLista.length;
+  _imgViewerRot = _splitPageRotMap[_splitLoteIdx + '_' + _imgViewerIdx] || 0;
   _atualizarSplitViewer();
 }
 function alterarZoomImagem(delta){ definirZoomImagem(_imgViewerZoom + delta); }
 function definirZoomImagem(val){
   _imgViewerZoom = Math.max(50, Math.min(300, val));
+  var wrap = document.getElementById('split-canvas-wrap');
   var img = document.getElementById('split-img');
-  img.style.width = _imgViewerZoom + '%';
-  img.style.cursor = _imgViewerZoom > 100 ? 'zoom-out' : 'zoom-in';
+  if (wrap) wrap.style.width = _imgViewerZoom + '%';
+  if (img) img.style.cursor = _imgViewerZoom > 100 ? 'zoom-out' : 'zoom-in';
   document.getElementById('split-zoom-label').textContent = _imgViewerZoom + '%';
 }
 function rodarImagem90(){
   _imgViewerRot = (_imgViewerRot + 90) % 360;
+  _splitPageRotMap[_splitLoteIdx + '_' + _imgViewerIdx] = _imgViewerRot;
   _atualizarSplitViewer();
 }
 function rodarImagem180(){
   _imgViewerRot = (_imgViewerRot + 180) % 360;
+  _splitPageRotMap[_splitLoteIdx + '_' + _imgViewerIdx] = _imgViewerRot;
   _atualizarSplitViewer();
 }
-function alternarZoomRapido(){ definirZoomImagem(_imgViewerZoom > 100 ? 100 : 180); }
+function alternarZoomRapido(){
+  if (_splitTool !== 'view') return;
+  definirZoomImagem(_imgViewerZoom > 100 ? 100 : 180);
+}
+
+function selecionarFerramentaSplit(tool){
+  _splitTool = tool || 'view';
+  cancelarNotaSplit();
+  ['view','highlight','pen','note'].forEach(function(t){
+    var b = document.getElementById('split-tool-' + t);
+    if (b) b.classList.toggle('active', t === _splitTool);
+  });
+  var cv = document.getElementById('split-annot-canvas');
+  if (!cv) return;
+  cv.classList.remove('drawing', 'note-mode');
+  if (_splitTool === 'highlight' || _splitTool === 'pen') cv.classList.add('drawing');
+  else if (_splitTool === 'note') cv.classList.add('note-mode');
+}
+
+function selecionarCorSplit(cor, btn){
+  _splitColor = cor;
+  document.querySelectorAll('.split-color-dot').forEach(function(d){ d.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+}
+
+function _desenharAnotacoesEmCtx(ctx, w, h, lista){
+  if (!lista || !lista.length) return;
+  lista.forEach(function(item){
+    if (item.type === 'highlight' || item.type === 'pen'){
+      if (!item.points || !item.points.length) return;
+      ctx.save();
+      ctx.strokeStyle = item.color || '#facc15';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = item.type === 'highlight' ? Math.max(18, w * 0.025) : Math.max(3, w * 0.0042);
+      ctx.globalAlpha = item.type === 'highlight' ? 0.38 : 0.95;
+      ctx.beginPath();
+      ctx.moveTo(item.points[0][0] * w, item.points[0][1] * h);
+      for (var i = 1; i < item.points.length; i++){
+        ctx.lineTo(item.points[i][0] * w, item.points[i][1] * h);
+      }
+      if (item.points.length === 1) ctx.lineTo(item.points[0][0] * w + 0.5, item.points[0][1] * h + 0.5);
+      ctx.stroke();
+      ctx.restore();
+    } else if (item.type === 'note' && item.text){
+      ctx.save();
+      var fontSize = Math.max(16, Math.round(w * 0.017));
+      ctx.font = 'bold ' + fontSize + 'px Segoe UI, Arial, sans-serif';
+      var padX = Math.round(fontSize * 0.6), padY = Math.round(fontSize * 0.45);
+      var linhas = String(item.text).split(/\r?\n/);
+      var maxW = 0;
+      linhas.forEach(function(l){ var m = ctx.measureText(l).width; if (m > maxW) maxW = m; });
+      var lineH = Math.round(fontSize * 1.28);
+      var boxW = Math.min(w * 0.78, maxW + padX * 2);
+      var boxH = linhas.length * lineH + padY * 2;
+      var bx = Math.max(6, Math.min(w - boxW - 6, item.x * w));
+      var by = Math.max(6, Math.min(h - boxH - 6, item.y * h));
+      var bgMap = { '#facc15':'#fef08a', '#ef4444':'#fee2e2', '#3b82f6':'#dbeafe', '#22c55e':'#dcfce7' };
+      ctx.fillStyle = bgMap[item.color] || '#fef08a';
+      ctx.strokeStyle = item.color || '#eab308';
+      ctx.lineWidth = Math.max(2, w * 0.0022);
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 8);
+      else ctx.rect(bx, by, boxW, boxH);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.textBaseline = 'top';
+      linhas.forEach(function(l, idx){
+        ctx.fillText(l, bx + padX, by + padY + idx * lineH, boxW - padX * 2);
+      });
+      ctx.restore();
+    }
+  });
+}
+
+function _redesenharAnotacoesSplit(){
+  var cv = document.getElementById('split-annot-canvas');
+  if (!cv || !cv.width || !cv.height) return;
+  var ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  var key = _splitAnnotKey(_splitLoteIdx, _imgViewerIdx, _imgViewerRot);
+  _desenharAnotacoesEmCtx(ctx, cv.width, cv.height, _splitAnnotations[key] || []);
+}
+
+function desfazerAnotacaoSplit(){
+  var key = _splitAnnotKey(_splitLoteIdx, _imgViewerIdx, _imgViewerRot);
+  var arr = _splitAnnotations[key];
+  if (arr && arr.length){
+    arr.pop();
+    _redesenharAnotacoesSplit();
+  }
+}
+
+function limparAnotacoesSplit(){
+  var key = _splitAnnotKey(_splitLoteIdx, _imgViewerIdx, _imgViewerRot);
+  if (!_splitAnnotations[key] || !_splitAnnotations[key].length) return;
+  if (!confirm('Limpar todas as anotações desta página?')) return;
+  _splitAnnotations[key] = [];
+  _redesenharAnotacoesSplit();
+}
+
+function _abrirPopoverNotaSplit(clientX, clientY, normX, normY){
+  _splitNotaPos = { x: normX, y: normY };
+  var pop = document.getElementById('split-note-popover');
+  var inp = document.getElementById('split-note-input');
+  inp.value = '';
+  var left = Math.max(12, Math.min(window.innerWidth - 285, clientX));
+  var top  = Math.max(12, Math.min(window.innerHeight - 155, clientY));
+  pop.style.left = left + 'px';
+  pop.style.top  = top + 'px';
+  pop.style.display = 'block';
+  setTimeout(function(){ inp.focus(); }, 20);
+}
+function cancelarNotaSplit(){
+  _splitNotaPos = null;
+  var pop = document.getElementById('split-note-popover');
+  if (pop) pop.style.display = 'none';
+}
+function confirmarNotaSplit(){
+  if (!_splitNotaPos) return;
+  var txt = (document.getElementById('split-note-input').value || '').trim();
+  if (!txt){ cancelarNotaSplit(); return; }
+  var key = _splitAnnotKey(_splitLoteIdx, _imgViewerIdx, _imgViewerRot);
+  if (!_splitAnnotations[key]) _splitAnnotations[key] = [];
+  _splitAnnotations[key].push({ type: 'note', color: _splitColor, x: _splitNotaPos.x, y: _splitNotaPos.y, text: txt });
+  cancelarNotaSplit();
+  _redesenharAnotacoesSplit();
+}
+
+(function _initSplitCanvasEvents(){
+  var cv = document.getElementById('split-annot-canvas');
+  var noteInp = document.getElementById('split-note-input');
+  if (noteInp){
+    noteInp.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); confirmarNotaSplit(); }
+      else if (e.key === 'Escape'){ cancelarNotaSplit(); }
+    });
+  }
+  if (!cv) return;
+  function getNormPt(e){
+    var r = cv.getBoundingClientRect();
+    return [
+      Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1))),
+      Math.max(0, Math.min(1, (e.clientY - r.top) / (r.height || 1)))
+    ];
+  }
+  cv.addEventListener('pointerdown', function(e){
+    if (_splitTool === 'note'){
+      var pt = getNormPt(e);
+      _abrirPopoverNotaSplit(e.clientX, e.clientY, pt[0], pt[1]);
+      return;
+    }
+    if (_splitTool !== 'highlight' && _splitTool !== 'pen') return;
+    e.preventDefault();
+    if (cv.setPointerCapture) try { cv.setPointerCapture(e.pointerId); } catch(err){}
+    _splitDesenhando = true;
+    var p = getNormPt(e);
+    _splitStrokeAtual = { type: _splitTool, color: _splitColor, points: [p] };
+    var key = _splitAnnotKey(_splitLoteIdx, _imgViewerIdx, _imgViewerRot);
+    if (!_splitAnnotations[key]) _splitAnnotations[key] = [];
+    _splitAnnotations[key].push(_splitStrokeAtual);
+    _redesenharAnotacoesSplit();
+  });
+  cv.addEventListener('pointermove', function(e){
+    if (!_splitDesenhando || !_splitStrokeAtual) return;
+    e.preventDefault();
+    _splitStrokeAtual.points.push(getNormPt(e));
+    _redesenharAnotacoesSplit();
+  });
+  function endStroke(){
+    _splitDesenhando = false;
+    _splitStrokeAtual = null;
+  }
+  cv.addEventListener('pointerup', endStroke);
+  cv.addEventListener('pointercancel', endStroke);
+})();
+
+function _compilarPaginaAnotada(loteIdx, pagIdx){
+  return new Promise(function(resolve){
+    var item = loteAtual[loteIdx];
+    var src = (item && item._imagens && item._imagens[pagIdx]) ? item._imagens[pagIdx] : '';
+    if (!src) { resolve(null); return; }
+    var rot = _splitPageRotMap[loteIdx + '_' + pagIdx] || 0;
+    var tmp = new Image();
+    tmp.onload = function(){
+      try {
+        var swap = (rot === 90 || rot === 270);
+        var w = swap ? tmp.naturalHeight : tmp.naturalWidth;
+        var h = swap ? tmp.naturalWidth  : tmp.naturalHeight;
+        var c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        if (rot !== 0){
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate((rot * Math.PI) / 180);
+          ctx.drawImage(tmp, -tmp.naturalWidth / 2, -tmp.naturalHeight / 2);
+        } else {
+          ctx.drawImage(tmp, 0, 0);
+        }
+        ctx.restore();
+        var key = _splitAnnotKey(loteIdx, pagIdx, rot);
+        _desenharAnotacoesEmCtx(ctx, w, h, _splitAnnotations[key] || []);
+        var dataUrl = c.toDataURL('image/jpeg', 0.90);
+        resolve({ base64: dataUrl.split(',')[1], dataUrl: dataUrl, mimeType: 'image/jpeg' });
+      } catch(e){
+        resolve(null);
+      }
+    };
+    tmp.onerror = function(){ resolve(null); };
+    tmp.src = src;
+  });
+}
+
+async function descarregarImagemAnotadaSplit(){
+  var comp = await _compilarPaginaAnotada(_splitLoteIdx, _imgViewerIdx);
+  if (!comp) return;
+  var item = loteAtual[_splitLoteIdx] || {};
+  var nomeBase = String(item.fatura || 'fatura').replace(/[\\/:*?"<>|]/g, '_');
+  var a = document.createElement('a');
+  a.href = comp.dataUrl;
+  a.download = nomeBase + (_imgViewerLista.length > 1 ? '_pag' + (_imgViewerIdx + 1) : '') + '_anotada.jpg';
+  a.click();
+}
+
+function _obterEmailsRecentes(){
+  try {
+    var arr = JSON.parse(localStorage.getItem('CONVERSOR_RECENT_EMAILS') || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(e){ return []; }
+}
+function _guardarEmailRecente(paraStr){
+  try {
+    var novos = String(paraStr || '').split(/[;,]+/).map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean);
+    var atuais = _obterEmailsRecentes();
+    novos.forEach(function(em){
+      atuais = [em].concat(atuais.filter(function(x){ return x !== em; }));
+    });
+    localStorage.setItem('CONVERSOR_RECENT_EMAILS', JSON.stringify(atuais.slice(0, 8)));
+  } catch(e){}
+}
+
+function abrirModalEmailFatura(){
+  var item = loteAtual[_splitLoteIdx];
+  if (!item) return;
+  var sub = document.getElementById('email-modal-sub');
+  var forn = item.fornecedor || 'Fornecedor';
+  var fat = item.fatura || 'Fatura';
+  sub.textContent = forn + ' · ' + fat + ' (' + _imgViewerLista.length + (_imgViewerLista.length > 1 ? ' páginas' : ' página') + ')';
+  document.getElementById('email-assunto').value = 'Fatura ' + fat + ' — ' + forn;
+  document.getElementById('email-mensagem').value = 'Olá,\n\nSegue em anexo a fatura ' + fat + ' (' + forn + ').\n\nCumprimentos,';
+  document.getElementById('email-anexar-label').textContent = _imgViewerLista.length > 1
+    ? '📎 Anexar todas as ' + _imgViewerLista.length + ' páginas da fatura (com as tuas edições/sublinhados)'
+    : '📎 Anexar imagem da fatura (com as tuas edições/sublinhados)';
+  document.getElementById('email-status').textContent = '';
+
+  var recWrap = document.getElementById('email-recentes');
+  var recentes = _obterEmailsRecentes();
+  recWrap.innerHTML = recentes.map(function(em){
+    return '<button type="button" class="copy-chip" style="font-size:11px" onclick="document.getElementById(\'email-para\').value=\'' + em.replace(/'/g, '') + '\'">' + em + '</button>';
+  }).join('');
+  if (recentes.length && !document.getElementById('email-para').value) {
+    document.getElementById('email-para').value = recentes[0];
+  }
+  document.getElementById('modal-enviar-email').style.display = 'flex';
+}
+
+function fecharModalEmailFatura(){
+  document.getElementById('modal-enviar-email').style.display = 'none';
+}
+
+async function confirmarEnviarEmailFatura(){
+  var para = (document.getElementById('email-para').value || '').trim();
+  var assunto = (document.getElementById('email-assunto').value || '').trim();
+  var mensagem = (document.getElementById('email-mensagem').value || '').trim();
+  var anexar = document.getElementById('email-anexar-todas').checked;
+  var incluirResumo = document.getElementById('email-incluir-resumo').checked;
+  var st = document.getElementById('email-status');
+  var btn = document.getElementById('email-btn-enviar');
+
+  if (!para){
+    st.style.color = '#dc2626';
+    st.textContent = '⚠ Indica o email de destino.';
+    return;
+  }
+
+  var item = loteAtual[_splitLoteIdx] || {};
+  btn.disabled = true;
+  st.style.color = '#2563eb';
+  st.textContent = '⏳ A preparar fatura e enviar email...';
+
+  try {
+    var anexos = [];
+    if (anexar && _imgViewerLista.length){
+      var nomeBase = String(item.fatura || 'fatura').replace(/[\\/:*?"<>|]/g, '_');
+      for (var p = 0; p < _imgViewerLista.length; p++){
+        var comp = await _compilarPaginaAnotada(_splitLoteIdx, p);
+        if (comp && comp.base64){
+          anexos.push({
+            nome: nomeBase + (_imgViewerLista.length > 1 ? '_pag' + (p + 1) : '') + '.jpg',
+            mimeType: 'image/jpeg',
+            base64: comp.base64
+          });
+        }
+      }
+    }
+
+    var msgFinal = mensagem;
+    if (incluirResumo && Array.isArray(item.linhas) && item.linhas.length){
+      msgFinal += '\n\n--- Artigos Extraídos (' + item.linhas.length + ') ---\n' +
+        item.linhas.map(function(l, idx){
+          return (idx + 1) + '. ' + (l.designacao || '') + ' | Qtd: ' + (l.quantidade || '') + ' | Preço: ' + (l.precoUnitario || '') + '€ | Cód: ' + (l.codigoInterno || '-');
+        }).join('\n');
+    }
+
+    var res = await new Promise(function(resolve, reject){
+      google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(reject)
+        .enviarFaturaPorEmail({
+          para: para,
+          assunto: assunto,
+          mensagem: msgFinal,
+          fornecedor: item.fornecedor || '',
+          fatura: item.fatura || '',
+          anexos: anexos
+        });
+    });
+
+    if (res && res.ok){
+      _guardarEmailRecente(para);
+      st.style.color = '#059669';
+      st.textContent = '✓ Email enviado com sucesso para ' + res.para + ' (' + res.anexos + ' anexo' + (res.anexos === 1 ? '' : 's') + ')!';
+      setTimeout(function(){ fecharModalEmailFatura(); }, 1500);
+    } else {
+      st.style.color = '#dc2626';
+      st.textContent = '✕ Erro: ' + (res && res.erro ? res.erro : 'Falha ao enviar email.');
+    }
+  } catch(e){
+    st.style.color = '#dc2626';
+    st.textContent = '✕ Erro: ' + (e && e.message ? e.message : String(e));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 var _rotCacheMap = {};
 function _atualizarSplitViewer(){
   var img = document.getElementById('split-img');
+  var cv = document.getElementById('split-annot-canvas');
   var srcOrig = _imgViewerLista[_imgViewerIdx] || '';
   img.style.transform = '';
   var stage = document.querySelector('.split-stage');
   if (stage) { stage.scrollTop = 0; stage.scrollLeft = 0; }
+
+  img.onload = function(){
+    if (cv){
+      cv.width  = img.naturalWidth || 1200;
+      cv.height = img.naturalHeight || 1600;
+      _redesenharAnotacoesSplit();
+    }
+  };
 
   if (!srcOrig || _imgViewerRot === 0){
     img.src = srcOrig;
