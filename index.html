@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor de Faturas Pro v66.0</title>
+<title>Conversor de Faturas Pro v67.0</title>
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Faturas Pro">
@@ -276,7 +276,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
 </div>
 
 <div class="header">
-  <h1>Conversor de Faturas v66.0 Pro</h1>
+  <h1>Conversor de Faturas v67.0 Pro</h1>
   <div id="env-badge" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <div id="auth-user-pill" style="display:none;margin-top:8px;font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 12px;border-radius:999px;align-items:center;gap:8px;justify-content:center;width:fit-content;margin-left:auto;margin-right:auto">
     <span id="auth-user-email"></span>
@@ -466,14 +466,15 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:10
         <thead style="position:sticky;top:0;background:#f1f5f9;z-index:2">
           <tr>
             <th style="text-align:left">Produto / Designação</th>
-            <th style="text-align:left;width:130px">Cód. Interno</th>
-            <th style="text-align:left;width:210px">Nota / Regra</th>
-            <th style="text-align:left;width:145px">Cód. Barras / EAN</th>
-            <th style="text-align:right;width:150px">Ações</th>
+            <th style="text-align:left;width:125px">Cód. Interno</th>
+            <th style="text-align:left;width:190px">Nota / Regra</th>
+            <th style="text-align:left;width:135px">Cód. Barras / EAN</th>
+            <th style="text-align:center;width:125px">🕒 Atualização</th>
+            <th style="text-align:right;width:105px">Ações</th>
           </tr>
         </thead>
         <tbody id="gs-tbody">
-          <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Escolhe um fornecedor acima para gerir os seus artigos.</td></tr>
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">Escolhe um fornecedor acima para gerir os seus artigos.</td></tr>
         </tbody>
       </table>
     </div>
@@ -3373,13 +3374,13 @@ function carregarProdutosFornecedorGerir(){
     _gsProdutosAtuais = [];
     st.style.color = 'var(--muted)';
     st.textContent = 'Seleciona um fornecedor.';
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Escolhe um fornecedor acima para gerir os seus artigos.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">Escolhe um fornecedor acima para gerir os seus artigos.</td></tr>';
     return;
   }
   addBox.style.display = 'block';
   st.style.color = 'var(--accent)';
   st.textContent = '⏳ A carregar artigos de "' + forn + '"…';
-  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">A carregar da Google Sheet…</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">A carregar da Google Sheet…</td></tr>';
 
   google.script.run.withSuccessHandler(function(r){
     if (!r || !r.ok){
@@ -3409,7 +3410,7 @@ function renderTabelaGerirSheets(){
            (p.codigoBarras || '').toLowerCase().indexOf(q) >= 0;
   });
   if (!lista.length){
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:22px">Nenhum artigo encontrado.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px">Nenhum artigo encontrado.</td></tr>';
     return;
   }
   tbody.innerHTML = '';
@@ -3443,6 +3444,10 @@ function renderTabelaGerirSheets(){
     inBar.style.cssText = 'width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:monospace';
     tdBar.appendChild(inBar);
 
+    var tdData = document.createElement('td');
+    tdData.style.cssText = 'text-align:center;font-family:monospace;font-size:11px;color:#475569;white-space:nowrap';
+    tdData.textContent = p.ultimaAtualizacao || '—';
+
     var tdAct = document.createElement('td');
     tdAct.style.cssText = 'text-align:right;white-space:nowrap';
     var btnSave = document.createElement('button');
@@ -3460,7 +3465,7 @@ function renderTabelaGerirSheets(){
     tdAct.appendChild(btnSave);
     tdAct.appendChild(btnDel);
 
-    tr.appendChild(tdDes); tr.appendChild(tdCod); tr.appendChild(tdNota); tr.appendChild(tdBar); tr.appendChild(tdAct);
+    tr.appendChild(tdDes); tr.appendChild(tdCod); tr.appendChild(tdNota); tr.appendChild(tdBar); tr.appendChild(tdData); tr.appendChild(tdAct);
     tbody.appendChild(tr);
   });
 }
